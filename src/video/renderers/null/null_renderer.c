@@ -22,7 +22,7 @@ static bool setup_context(void *userdata, int window_w, int window_h, bool fulls
 }
 
 static void get_context_state(void *userdata, int *window_w, int *window_h, bool *fullscreen, bool *vsync, int *aspect,
-                              int *fb_scale) {
+                              int *fb_scale, int *scaling_mode) {
     if(window_w != NULL) {
         *window_w = 0;
     }
@@ -40,6 +40,9 @@ static void get_context_state(void *userdata, int *window_w, int *window_h, bool
     }
     if(fb_scale != NULL) {
         *fb_scale = 1;
+    }
+    if(scaling_mode != NULL) {
+        *scaling_mode = 0;
     }
 }
 

@@ -214,8 +214,8 @@ void video_move_target(int x, int y) {
     current_renderer.move_target(current_renderer.ctx, x, y);
 }
 
-void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale) {
-    current_renderer.get_context_state(current_renderer.ctx, w, h, fs, vsync, aspect, fb_scale);
+void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale, int *scaling_mode) {
+    current_renderer.get_context_state(current_renderer.ctx, w, h, fs, vsync, aspect, fb_scale, scaling_mode);
 }
 
 void video_schedule_screenshot(video_screenshot_signal callback) {

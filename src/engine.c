@@ -278,7 +278,7 @@ void engine_run(const engine_init_flags *init_flags) {
                             enable_screen_updates = 1;
                             break;
                         case SDL_WINDOWEVENT_RESTORED:
-                            video_get_state(NULL, NULL, &check_fs, NULL, NULL, NULL);
+                            video_get_state(NULL, NULL, &check_fs, NULL, NULL, NULL, NULL);
                             if(check_fs) {
                                 video_reinit_renderer();
                             }
