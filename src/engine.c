@@ -306,18 +306,9 @@ void engine_run(const engine_init_flags *init_flags) {
                     break;
             }
 
-            // Console events
-            if(e.type == SDL_KEYDOWN) {
-                if(console_window_is_open() &&
-                   (e.key.keysym.scancode == SDL_SCANCODE_GRAVE || e.key.keysym.sym == SDLK_BACKQUOTE ||
-                    e.key.keysym.sym == SDLK_TAB || e.key.keysym.sym == SDLK_ESCAPE)) {
-                    console_window_close();
-                    continue;
-                } else if(e.key.keysym.sym == SDLK_TAB || e.key.keysym.sym == SDLK_BACKQUOTE ||
-                          e.key.keysym.scancode == SDL_SCANCODE_GRAVE) {
-                    console_window_open();
-                    continue;
-                }
+            // Console events.
+            if(console_handle_input(&e)) {
+                continue;
             }
 
             // If console windows is open, pass events to console.
