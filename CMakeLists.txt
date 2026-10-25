@@ -19,6 +19,7 @@ OPTION(USE_NATPMP "Use natpmp for port forwarding" ON)
 OPTION(USE_ARGTABLE "Use argtable for parsing commandline arguments" ON)
 OPTION(USE_CONFUSE "Use confuse for config file persistence" ON)
 OPTION(USE_ZIP "Use zip (required for mods)" ON)
+OPTION(ENABLE_NETPLAY "Enable network play" ON)
 
 if(MIN_LIB_BUILD)
     message(STATUS "Building with minimal deps (for CI check)")
@@ -28,10 +29,16 @@ if(MIN_LIB_BUILD)
     set(USE_CONFUSE OFF)
     set(USE_ZIP OFF)
     set(USE_LIBPNG OFF)
+    set(ENABLE_NETPLAY OFF)
     # turn off features that rely on these 3rd party deps
     set(USE_TOOLS OFF)
     set(BUILD_LANGUAGES OFF)
     set(ENABLE_MODMANAGER OFF)
+endif()
+
+if(NOT ENABLE_NETPLAY)
+    set(USE_MINIUPNPC OFF)
+    set(USE_NATPMP OFF)
 endif()
 
 # vcpkg features must be set before project()
@@ -49,6 +56,9 @@ if(USE_CONFUSE)
 endif()
 if(USE_LIBPNG)
     list(APPEND VCPKG_MANIFEST_FEATURES libpng)
+endif()
+if(ENABLE_NETPLAY)
+    list(APPEND VCPKG_MANIFEST_FEATURES enet)
 endif()
 
 if(USE_TOOLS AND NOT USE_ARGTABLE)
@@ -206,6 +216,16 @@ endif()
 if(NOT USE_ZIP)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/vendored/zip/")
 endif()
+if(NOT ENABLE_NETPLAY)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/net_controller\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/spec_controller\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/lobby\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_listen\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_connect\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay\\.c$")
+else()
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay_stub\\.c$")
+endif()
 
 # Remove all player plugin source code from OPENOMF_SRC
 list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/backends/.*/")
@@ -280,23 +300,27 @@ target_compile_definitions(openomf_core PUBLIC
     "$<$<CONFIG:Debug>:DEBUGMODE>"
     "$<$<BOOL:${USE_EXTENDED_PALETTE}>:USE_EXTENDED_PALETTE>"
     "$<$<BOOL:${ENABLE_MODMANAGER}>:ENABLE_MODMANAGER>"
+    "$<$<BOOL:${ENABLE_NETPLAY}>:ENABLE_NETPLAY>"
 )
 omf_target_precompile_headers(openomf_core PUBLIC
     "<SDL.h>"
-    "<enet/enet.h>"
 )
+if(ENABLE_NETPLAY)
+    omf_target_precompile_headers(openomf_core PUBLIC "<enet/enet.h>")
+endif()
 if(OMF_USE_OPENGL_RENDERER)
     omf_target_precompile_headers(openomf_core PUBLIC "<epoxy/gl.h>")
 endif()
+
 # Match all variants of GCC and Clang.
 if(CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
     set_source_files_properties("${CMAKE_SOURCE_DIR}/src/vendored/argtable/argtable3.c"
         PROPERTIES COMPILE_OPTIONS "-Wno-format-nonliteral"
     )
 endif()
-# TODO: remove enet and SDL2 from our (public) headers
-# Until then, propagate their include paths to consumers of the shared PCH.
-target_link_libraries(openomf_core PUBLIC openomf::enet openomf::SDL2)
+# TODO: remove SDL2 from our (public) headers
+# Until then, propagate its include paths to consumers of the shared PCH.
+target_link_libraries(openomf_core PUBLIC openomf::SDL2)
 target_link_libraries(openomf_core PRIVATE openomf::xmp)
 
 if(OMF_USE_OPENGL_RENDERER)
@@ -304,6 +328,13 @@ if(OMF_USE_OPENGL_RENDERER)
 endif()
 if(OMF_USE_SDL_AUDIO_DRIVER)
     target_link_libraries(openomf_core PRIVATE openomf::SDL2_mixer)
+endif()
+
+if(ENABLE_NETPLAY)
+    message(STATUS "Network play is enabled.")
+    target_link_libraries(openomf_core PRIVATE openomf::enet)
+else()
+    message(STATUS "Network play is disabled.")
 endif()
 
 if(USE_LIBPNG)
