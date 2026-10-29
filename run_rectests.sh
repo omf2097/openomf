@@ -8,7 +8,7 @@ fi
 export BUILD_DIR="$1"
 MAX_JOBS="${2:-10}"
 
-OPENOMF_BIN=$(find "$BUILD_DIR" -name openomf -type f -exec test -x {} \; -print | head -n1)
+OPENOMF_BIN=$(find "$BUILD_DIR" "(" -name openomf -or -name openomf.exe ")" -type f -exec test -x {} \; -print | head -n1)
 if [ -z "$OPENOMF_BIN" ]; then
     echo "Could not find openomf executable from $BUILD_DIR" >&2
     exit 1
