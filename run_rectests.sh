@@ -115,7 +115,7 @@ cd $BUILD_DIR
 export OPENOMF_RESOURCE_PATH="${OPENOMF_RESOURCE_PATH:-.}"
 export LSAN_OPTIONS="suppressions=../lsan.supp"
 
-cmd_start="\$OPENOMF_BIN --force-audio-backend=NULL --force-renderer=NULL --log-level=WARN --speed=10"
+cmd_start="\$OPENOMF_BIN --force-audio-backend=NULL --force-renderer=NULL --log-level=WARN --warp"
 
 output_file="$temp_dir/output_shouldfail.log"
 cmd="$cmd_start --play \"$RUNDIR/rectests/SHOULDFAIL.REC\""
