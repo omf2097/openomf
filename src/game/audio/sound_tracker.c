@@ -155,7 +155,7 @@ void sound_tracker_merge(sound_tracker *old, sound_tracker *new) {
     }
 }
 
-void sound_tracker_play(sound_tracker *t, const int tick, const bool clone, const int sound_id,
+void sound_tracker_play(sound_tracker *t, const int tick, const bool offscreen, const int sound_id,
                         const sound_opts *opts) {
     if(sound_id < 0 || sound_id > 299) {
         return;
@@ -189,7 +189,7 @@ void sound_tracker_play(sound_tracker *t, const int tick, const bool clone, cons
     s.pitch = opts->pitch;
     s.playback_id = AUDIO_INVALID_HANDLE;
 
-    if(!clone) {
+    if(!offscreen) {
         // cloned game states reach here only to record the entry -- never actually play.
         s.playback_id = audio_play_source(&src, opts);
         if(s.playback_id == AUDIO_INVALID_HANDLE) {
