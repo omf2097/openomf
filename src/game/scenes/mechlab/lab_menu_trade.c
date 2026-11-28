@@ -28,18 +28,20 @@ void lab_menu_trade_done(component *menu, component *submenu) {
 bool confirm_trade(component *c, void *userdata) {
     scene *s = userdata;
     game_player *p1 = game_state_get_player(s->gs, 0);
-    int trade_value = calculate_trade_value(&p1->chr->pilot);
-    int har_value = har_price(p1->pilot->har_id);
-    p1->chr->pilot.money += trade_value - har_value;
-    p1->chr->pilot.har_id = p1->pilot->har_id;
-    p1->chr->pilot.leg_speed = 0;
-    p1->chr->pilot.arm_speed = 0;
-    p1->chr->pilot.leg_power = 0;
-    p1->chr->pilot.arm_power = 0;
-    p1->chr->pilot.armor = 0;
-    p1->chr->pilot.stun_resistance = 0;
+    sd_pilot *cur_pilot = &p1->chr->pilot;
+    sd_pilot *new_pilot = p1->pilot;
+    int trade_value = calculate_trade_value(cur_pilot);
+    int har_value = har_price(new_pilot->har_id);
+    cur_pilot->money += trade_value - har_value;
+    cur_pilot->har_id = new_pilot->har_id;
+    cur_pilot->leg_speed = 0;
+    cur_pilot->arm_speed = 0;
+    cur_pilot->leg_power = 0;
+    cur_pilot->arm_power = 0;
+    cur_pilot->armor = 0;
+    cur_pilot->stun_resistance = 0;
     omf_free(p1->pilot);
-    p1->pilot = &p1->chr->pilot;
+    p1->pilot = cur_pilot;
     mechlab_update(s);
     trnmenu_finish(component_get_parent(c));
     return true;
@@ -58,22 +60,23 @@ bool cancel_trade(component *c, void *userdata) {
 void lab_menu_trade(component *c, void *userdata) {
     scene *s = userdata;
     game_player *p1 = game_state_get_player(s->gs, 0);
+    sd_pilot *cur_pilot = &p1->chr->pilot;
+    sd_pilot *new_pilot = p1->pilot;
     char tmp[100];
-    int trade_value = calculate_trade_value(&p1->chr->pilot);
-    int har_value = har_price(p1->pilot->har_id);
+    int trade_value = calculate_trade_value(cur_pilot);
+    int har_value = har_price(new_pilot->har_id);
     if(trade_value == har_value) {
-        unsafe_snprintf(tmp, 100, lang_get(520), lang_get(31 + p1->chr->pilot.har_id),
-                        lang_get(31 + p1->pilot->har_id));
+        unsafe_snprintf(tmp, 100, lang_get(520), lang_get(31 + cur_pilot->har_id), lang_get(31 + new_pilot->har_id));
     } else if(trade_value > har_value) {
         char price[15];
         snprintf(price, 15, "$ %dK", trade_value - har_value);
-        unsafe_snprintf(tmp, 100, lang_get(518), lang_get(31 + p1->chr->pilot.har_id), lang_get(31 + p1->pilot->har_id),
+        unsafe_snprintf(tmp, 100, lang_get(518), lang_get(31 + cur_pilot->har_id), lang_get(31 + new_pilot->har_id),
                         price);
     } else {
         char price[15];
         snprintf(price, 15, "$ %dK", har_value - trade_value);
-        unsafe_snprintf(tmp, 100, lang_get(519), lang_get(31 + p1->chr->pilot.har_id), price,
-                        lang_get(31 + p1->pilot->har_id));
+        unsafe_snprintf(tmp, 100, lang_get(519), lang_get(31 + cur_pilot->har_id), price,
+                        lang_get(31 + new_pilot->har_id));
     }
 
     component *menu = lab_menu_confirm_create(s, confirm_trade, s, cancel_trade, s, tmp);
