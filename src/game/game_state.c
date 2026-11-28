@@ -1417,7 +1417,7 @@ int game_state_get_secret(const game_state *gs) {
 bool game_state_hars_are_alive(game_state *gs) {
     har *h1 = object_get_userdata(game_state_find_object(gs, game_state_get_player(gs, 0)->har_obj_id));
     har *h2 = object_get_userdata(game_state_find_object(gs, game_state_get_player(gs, 1)->har_obj_id));
-    return (h1->health > 0) && (h2->health > 0);
+    return (h1->health >= 0) && (h2->health >= 0);
 }
 
 bool is_netplay(const game_state *gs) {

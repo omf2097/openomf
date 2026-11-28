@@ -280,7 +280,7 @@ void har_set_ani(object *obj, int animation_id, int repeat) {
     object_set_animation(obj, &move->ani);
 
     // we shouldn't be idling while defeated
-    assert(!((animation_id == ANIM_IDLE || animation_id == ANIM_CROUCHING) && h->health <= 0));
+    assert(!((animation_id == ANIM_IDLE || animation_id == ANIM_CROUCHING) && h->health < 0));
 
     if(move->category == CAT_JUMPING && h->state < STATE_VICTORY) {
         h->state = STATE_JUMPING;
@@ -978,7 +978,7 @@ void har_take_damage(object *obj, af_move *move) {
     }
 
     // Handle health changes
-    if(h->health <= 0) {
+    if(h->health < 0) {
         // Take a screencap of enemy har
         har_screencaps_capture(&other_player->screencaps, other_har, obj, SCREENCAP_BLOW);
 
@@ -998,7 +998,7 @@ void har_take_damage(object *obj, af_move *move) {
         // Set hit animation
         object_set_animation(obj, &af_get_move(h->af_data, ANIM_DAMAGE)->ani);
         object_set_repeat(obj, 0);
-        if(h->health <= 0) {
+        if(h->health < 0) {
             controller *ctrl = game_player_get_ctrl(game_state_get_player(obj->gs, h->player_id));
             // trigger the defeat hook immediately
             har_event_defeat(h, ctrl);
@@ -1017,7 +1017,7 @@ void har_take_damage(object *obj, af_move *move) {
             log_debug("airborne knockback");
             // append the 'airborne knockback' string to the hit string
             str_from(&custom, string);
-            if(h->endurance >= h->endurance_max || h->health <= 0) {
+            if(h->endurance >= h->endurance_max || h->health < 0) {
                 // this hit stunned them, so make them hit the floor stunned
                 str_append_c(&custom, "-L3-M5000");
             } else {
@@ -1038,7 +1038,7 @@ void har_take_damage(object *obj, af_move *move) {
                             obj->horizontal_velocity_modifier);
             object_set_stride(obj, 1);
         } else {
-            if(h->health <= 0 || h->endurance >= h->endurance_max || h->endurance < 0) {
+            if(h->health < 0 || h->endurance >= h->endurance_max || h->endurance < 0) {
                 // taken from MASTER.DAT
                 size_t last_line = 0;
                 if(!str_last_of(string, '-', &last_line)) {
@@ -1419,7 +1419,7 @@ int har_collide_with_har(object *obj_a, object *obj_b, int loop) {
             }
             // check if they are still alive
             if(b->state == STATE_RECOIL || b->state == STATE_STANDING_UP || b->state == STATE_WALLDAMAGE ||
-               b->health <= 0 || b->state >= STATE_VICTORY) {
+               b->health < 0 || b->state >= STATE_VICTORY) {
                 // can't hit em while they're down
                 return 0;
             }
@@ -1848,7 +1848,7 @@ static inline fixedpt hpfactor_calc(fixedpt ratio, fixedpt health_max, fixedpt h
 void har_handle_stun(object *obj) {
     har *h = object_get_userdata(obj);
 
-    if(h->health <= 0) { // Lock the stun meter to near-empty when KO'd
+    if(h->health < 0) { // Lock the stun meter to near-empty when KO'd
         h->endurance = h->endurance_max - 2;
     } else if(h->endurance < h->endurance_max) {
         if(h->endurance < 1) { // We are currently dizzy, recover gradually
@@ -1964,7 +1964,7 @@ void har_tick(object *obj) {
                 apply_stun_damage(obj, h->last_stun_value);
             }
 
-            if(h->health <= 0) {
+            if(h->health < 0) {
                 // Take a screencap of enemy har
                 game_player *other_player = game_state_get_player(obj->gs, !h->player_id);
                 object *other_har = game_state_find_object(obj->gs, other_player->har_obj_id);
@@ -2609,7 +2609,7 @@ void har_finished(object *obj) {
             har_set_ani(obj, ANIM_IDLE, 1);
             return;
         }
-    } else if(h->state == STATE_RECOIL && h->health <= 0) {
+    } else if(h->state == STATE_RECOIL && h->health < 0) {
         h->state = STATE_DEFEAT;
         har_set_ani(obj, h->custom_defeat_animation ? h->custom_defeat_animation : ANIM_DEFEAT, 0);
     } else if(h->state == STATE_RECOIL && player_get_last_frame_letter(obj) == 'M') {
@@ -2639,7 +2639,7 @@ void har_finished(object *obj) {
     } else if(h->state != STATE_CROUCHING && h->state != STATE_CROUCHBLOCK) {
         // Don't transition to standing state while in midair
         if(object_is_airborne(obj) && h->state == STATE_RECOIL) {
-            if(h->health <= 0 || h->endurance <= 0) {
+            if(h->health < 0 || h->endurance <= 0) {
                 // leave them in the last frame until they hit the ground
                 object_set_finished(obj, false);
             } else {
@@ -2657,7 +2657,7 @@ void har_finished(object *obj) {
             // finished an attack animation in the air
             h->state = STATE_JUMPING;
             har_set_ani(obj, ANIM_JUMPING, 0);
-        } else if(h->health <= 0) {
+        } else if(h->health < 0) {
             // player has no health and is grounded.. so they must be defeated.
             h->state = STATE_DEFEAT;
             har_set_ani(obj, h->custom_defeat_animation ? h->custom_defeat_animation : ANIM_DEFEAT, 0);
