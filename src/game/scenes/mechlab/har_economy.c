@@ -187,11 +187,11 @@ int calculate_winnings(sd_pilot *winner, sd_pilot *loser, float winnings_multipl
     update_total_value(loser);
 
     int adjusted_value = winner->total_value - (har_prices[0] * 85) / 100 - 500;
-    float loser_value = (loser->total_value + loser->money) / 45.0 + (int)loser->winnings;
-    float winnings = loser_value + (adjusted_value / rank_scale(winner->rank) / 30.0);
+    int loser_value = (loser->total_value + loser->money) / 45 + loser->winnings;
+    int winnings = loser_value + (adjusted_value / rank_scale(winner->rank) / 30.0);
 
     winnings += winner->trn_rank_money * rank_bonus(winner->rank);
     winnings *= 0.7f;
     winnings *= winnings_multiplier;
-    return (int)winnings;
+    return winnings;
 }
