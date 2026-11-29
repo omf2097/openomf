@@ -20,19 +20,14 @@ runs:
         key: "${{ inputs.filename }}"
 
     - name: Download assets file
-      if: ${{ (steps.cache-assets.outputs.cache-hit != 'true') && (runner.os == 'Linux') }}
+      if: ${{ (steps.cache-assets.outputs.cache-hit != 'true') && (runner.os == 'Linux' || runner.os == 'macOS') }}
       shell: bash
-      run: wget -q "${{ inputs.asset_url }}" -O "${{ inputs.filename }}"
+      run: curl -fsSL --retry 3 -A "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36" "${{ inputs.asset_url }}" -o "${{ inputs.filename }}"
 
     - name: Download assets file
       if: ${{ (steps.cache-assets.outputs.cache-hit != 'true') && (runner.os == 'Windows') }}
       shell: pwsh
       run: Invoke-WebRequest "${{ inputs.asset_url }}" -OutFile "${{ inputs.filename }}"
-
-    - name: Download assets file
-      if: ${{ (steps.cache-assets.outputs.cache-hit != 'true') && (runner.os == 'macOS') }}
-      shell: bash
-      run: curl -fsSL "${{ inputs.asset_url }}" -o "${{ inputs.filename }}"
 
     - name: Cache assets file
       if: steps.cache-assets.outputs.cache-hit != 'true'
