@@ -14,7 +14,7 @@ runs:
   steps:
     - name: Restore assets file
       id: cache-assets
-      uses: actions/cache/restore@v5
+      uses: actions/cache/restore@v6
       with:
         path: "${{ inputs.filename }}"
         key: "${{ inputs.filename }}"
@@ -36,7 +36,7 @@ runs:
 
     - name: Cache assets file
       if: steps.cache-assets.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v5
+      uses: actions/cache/save@v6
       with:
         path: "${{ inputs.filename }}"
         key: "${{ inputs.filename }}"
