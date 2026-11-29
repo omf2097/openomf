@@ -39,6 +39,7 @@ jobs:
       - name: Build tests
         run: |
           cmake -DCMAKE_C_COMPILER=clang-${{ env.clang-version }} \
+                -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
                 -DUSE_TIDY=On \
                 -DUSE_TESTS=On \
                 -DUSE_SANITIZERS=On \
@@ -74,6 +75,7 @@ jobs:
       - name: Build tests
         run: |
           cmake -DCMAKE_C_COMPILER=gcc \
+                -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
                 -DUSE_TESTS=On \
                 -DUSE_TOOLS=On \
                 -G "Ninja Multi-Config" \
@@ -114,6 +116,7 @@ jobs:
           cmake -S . -B build-msvc
           ${{ steps.prepare-vcpkg.outputs.vcpkg-cmake-config }}
           -A x64
+          -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           -DUSE_TESTS=On
           -DBUILD_LANGUAGES=Off
 
@@ -152,6 +155,7 @@ jobs:
           cmake -S . -B build-min
           ${{ steps.prepare-vcpkg.outputs.vcpkg-cmake-config }}
           -A x64
+          -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
           -DMIN_LIB_BUILD:BOOL=ON
           -DUSE_TESTS=On
 
