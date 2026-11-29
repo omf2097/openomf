@@ -2,14 +2,10 @@ name: PSP
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - master
   pull_request:
-    paths:
-      - '.github/workflows/psp.yml'
-      - 'CMakeLists.txt'
-      - 'cmake-scripts/**'
-      - 'packaging/psp/**'
-      - 'src/**'
-      - 'tools/languagetool/**'
 
 jobs:
   psp:
