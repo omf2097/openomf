@@ -44,6 +44,7 @@ jobs:
         run: |
           psp-cmake -S . -B build/psp -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
             -DUSE_MINIUPNPC=OFF \
             -DUSE_NATPMP=OFF \
             -DUSE_ARGTABLE=OFF \

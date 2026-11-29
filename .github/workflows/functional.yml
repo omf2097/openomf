@@ -32,6 +32,7 @@ jobs:
     - name: Build tests
       run: |
         cmake -DCMAKE_C_COMPILER=clang-${{ env.clang-version }} \
+              -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
               -DUSE_SANITIZERS=On \
               -DUSE_FATAL_SANITIZERS=On \
               -DUSE_MINIUPNPC=Off \
