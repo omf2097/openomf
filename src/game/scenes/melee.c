@@ -151,6 +151,10 @@ void melee_free(scene *scene) {
     object_free(&local->player2_placeholder);
     object_free(&local->unselected_pilot_portraits);
     object_free(&local->unselected_har_portraits);
+    animation *unselected_portraits = local->unselected_har_portraits_remapped.cur_animation;
+    // The unselected portraits animation is external
+    animation_free(unselected_portraits);
+    omf_free(unselected_portraits);
     object_free(&local->unselected_har_portraits_remapped);
     object_free(&local->big_portrait_1);
     if(player2->selectable) {
@@ -284,6 +288,13 @@ static void character_select_fade_transform(damage_tracker *damage, vga_palette 
     damage_add_range(damage, 0, 0x60);
 }
 
+static void melee_transform(scene *scene) {
+    melee_local *local = scene_get_userdata(scene);
+    if(local->fade_time) {
+        vga_state_enable_palette_transform(character_select_fade_transform, local);
+    }
+}
+
 static void finish_page_transition(scene *scene) {
     melee_local *local = scene_get_userdata(scene);
     local->page = local->next_page;
@@ -350,7 +361,6 @@ static void melee_tick(scene *scene, int paused) {
                 load_pilot_colors(scene, 1);
             }
         }
-        vga_state_enable_palette_transform(character_select_fade_transform, local);
     }
 }
 
@@ -667,6 +677,8 @@ void melee_input_tick(scene *scene) {
     controller_poll(player2->ctrl, &p2);
 
     if(local->fade_time) {
+        controller_free_chain(p1);
+        controller_free_chain(p2);
         return;
     }
 
@@ -845,9 +857,6 @@ static void render_har_select(melee_local *local, bool player2_is_selectable) {
     } else {
         // 'choose your Robot'
         text_draw(local->titles[1], 160, 97);
-
-        // render HAR name
-        text_draw(local->har_title, 0, 107);
     }
 
     if(!local->fade_time) {
@@ -857,13 +866,13 @@ static void render_har_select(melee_local *local, bool player2_is_selectable) {
         render_enabled_portrait(local->har_portraits, &local->cursor[0], 0);
         object_render(&local->har[0]);
 
+        // render HAR name (or Har1 VS. Har2 in 2 player mode)
+        text_draw(local->har_title, 0, 107);
+
         if(player2_is_selectable) {
             // currently selected HAR
             render_enabled_portrait(local->har_portraits, &local->cursor[1], 1);
             object_render(&local->har[1]);
-
-            // render HAR name (Har1 VS. Har2)
-            text_draw(local->har_title, 0, 107);
         }
     }
 }
@@ -1118,6 +1127,7 @@ int melee_create(scene *scene) {
     scene_set_render_cb(scene, melee_render);
     scene_set_free_cb(scene, melee_free);
     scene_set_dynamic_tick_cb(scene, melee_tick);
+    scene_set_palette_transform_cb(scene, melee_transform);
 
     // Play correct music
     music_tracker_play(PSM_MENU);
