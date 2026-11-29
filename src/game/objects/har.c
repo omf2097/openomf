@@ -808,7 +808,7 @@ void apply_stun_damage(object *obj, int stun_amount) {
             stun_amount /= 2;
         }
         stun_amount = (stun_amount * 2 + 12) * 256;
-        log_debug("applying %d endurance damage to %d", stun_amount, h->endurance);
+        log_debug("applying %d endurance damage to %" PRIi32, stun_amount, h->endurance);
         h->endurance += stun_amount;
     }
 }
@@ -1598,7 +1598,7 @@ void har_collide_with_projectile(object *o_har, object *o_pjt) {
         // check the animation is still going
         // for some reason this has been observed to happen sometimes, an example is frame 18 of chronos' stasis
         if(!script_reader_frame(&o_pjt->animation_state.reader)) {
-            log_debug("no such frame at tick %u", player_get_current_tick(o_pjt));
+            log_debug("no such frame at tick %" PRIu32, player_get_current_tick(o_pjt));
             return;
         }
 
@@ -2792,9 +2792,9 @@ int har_create(object *obj, af *af_data, int dir, int har_id, int pilot_id, int 
 
     // log_debug("HAR health is %d with pilot endurance %d and base health %d", local->health, pilot->endurance,
     // af_data->health);
-    log_debug("HAR endurance is %d with pilot endurance %d and base endurance %d", local->endurance_max,
-              pilot->endurance_level, af_data->endurance);
-    log_debug("HAR stun factor is %d", local->stun_factor);
+    log_debug("HAR endurance is %" PRIi32 " with pilot endurance %" PRIu8 " and base endurance %" PRIi32,
+              local->endurance_max, pilot->endurance_level, af_data->endurance);
+    log_debug("HAR stun factor is %" PRIi32, local->stun_factor);
 
     // fwd speed = (Agility + 20) / 30 * fwd speed
     // back speed = (Agility + 20) / 30 * back speed

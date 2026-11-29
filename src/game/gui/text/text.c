@@ -406,7 +406,8 @@ void text_generate_document(text_document *td, str *buf0, font_size font_sz, uin
             } else if(sscanf(buf + start, "{CENTER %hu}%n", &center, &bytes_used) == 1 && bytes_used > 0) {
                 start += bytes_used;
                 // TODO we need to handle this properly, it will likely update the x offset
-            } else if(sscanf(buf + start, "{COLOR %i}%n", &current_text_color, &bytes_used) == 1 && bytes_used > 0) {
+            } else if(sscanf(buf + start, "{COLOR %" PRIvga_index "}%n", &current_text_color, &bytes_used) == 1 &&
+                      bytes_used > 0) {
                 start += bytes_used;
             } else if(sscanf(buf + start, "{SPACING %hu}%n", &current_line_spacing, &bytes_used) == 1 &&
                       bytes_used > 0) {

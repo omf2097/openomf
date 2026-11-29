@@ -1239,7 +1239,7 @@ void lobby_tick(scene *scene, int paused) {
                             switch(control_byte & 0xf) {
                                 case JOIN_SUCCESS:
                                     local->id = serial_read_uint32(&ser);
-                                    log_debug("successfully joined lobby and assigned ID %u", local->id);
+                                    log_debug("successfully joined lobby and assigned ID %" PRIu32, local->id);
                                     if(local->joinmenu) {
                                         menu_finish(local->joinmenu);
                                         local->joinmenu = NULL;
@@ -1485,7 +1485,7 @@ void lobby_tick(scene *scene, int paused) {
                             case CHALLENGE_OFFER: {
                                 uint32_t connect_id = serial_read_uint32(&ser);
 
-                                log_debug("got challenge from %u, we are %u", connect_id, local->id);
+                                log_debug("got challenge from %" PRIu32 ", we are %" PRIu32, connect_id, local->id);
                                 iterator it;
                                 list_iter_begin(&local->users, &it);
                                 lobby_user *user;
@@ -1504,7 +1504,7 @@ void lobby_tick(scene *scene, int paused) {
                                     snprintf(buf, sizeof(buf), "Accept challenge from %s?", user->name);
                                     lobby_show_dialog(scene, DIALOG_STYLE_YES_NO, buf, lobby_dialog_accept_challenge);
                                 } else {
-                                    log_debug("unable to find user with id %u", connect_id);
+                                    log_debug("unable to find user with id %" PRIu32, connect_id);
                                 }
                             } break;
                             case CHALLENGE_ACCEPT:

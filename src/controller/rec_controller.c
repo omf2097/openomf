@@ -97,7 +97,8 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
     sd_rec_move *move;
     unsigned int len;
     if(ticks > data->max_tick) {
-        log_trace(TRACE_REC, "closing controller because tick %u is higher than max_tick %u", ticks, data->max_tick);
+        log_trace(TRACE_REC, "closing controller because tick %" PRIu32 " is higher than max_tick %" PRIu32, ticks,
+                  data->max_tick);
         controller_close(ctrl, ev);
         return 0;
     }
@@ -119,7 +120,7 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
             } else if(move->lookup_id == 10 && extra_data[0] == REC_LOOKUP10_SETRANDOM_BYTE) {
                 uint32_t seed;
                 memcpy(&seed, extra_data + 4, sizeof(seed));
-                log_trace(TRACE_REC, "setting random seed to %u from REC file", seed);
+                log_trace(TRACE_REC, "setting random seed to %" PRIu32 " from REC file", seed);
                 random_seed(&ctrl->gs->rand, seed);
             } else if(move->lookup_id == 2) {
                 int action = unpack_sd_action(extra_data[0]);
@@ -198,7 +199,7 @@ void rec_controller_step_back(controller *ctrl) {
 
     data->last_tick = ctrl->gs->tick;
 
-    log_trace(TRACE_REC, "REWOUND game state from %u to %u", ctrl->gs->tick, gs_new->tick);
+    log_trace(TRACE_REC, "REWOUND game state from %" PRIu32 " to %" PRIu32, ctrl->gs->tick, gs_new->tick);
 
     // fix the game state pointers in the controllers
     for(int i = 0; i < game_state_num_players(gs_new); i++) {

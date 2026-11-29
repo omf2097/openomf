@@ -252,7 +252,7 @@ void print_transcript(list *transcript) {
     list_iter_begin(transcript, &it);
     tick_events *ev = NULL;
     foreach(it, ev) {
-        log_debug("tick %u has events %d -- %d", ev->tick, ev->events[0][0], ev->events[1][0]);
+        log_debug("tick %" PRIu32 " has events %" PRIu8 " -- %" PRIu8, ev->tick, ev->events[0][0], ev->events[1][0]);
     }
 }
 
@@ -476,8 +476,9 @@ int rewind_and_replay(wtf *data, controller *ctrl) {
                     event_names(buf1, ev->events[1]);
 
                     int sz = snprintf(buf, sizeof(buf),
-                                      "tick %u -- player 1 %s (%d) -- player 2 %s (%d) -- hash %" PRIu32 "\n", ev->tick,
-                                      buf0, ev->events[0][0], buf1, ev->events[1][0], arena_hash);
+                                      "tick %" PRIu32 " -- player 1 %s (%" PRIu8 ") -- player 2 %s (%" PRIu8
+                                      ") -- hash %" PRIu32 "\n",
+                                      ev->tick, buf0, ev->events[0][0], buf1, ev->events[1][0], arena_hash);
                     SDL_RWwrite(data->trace_file, buf, sz, 1);
                     arena_state_dump(gs, buf, sizeof(buf));
                     SDL_RWwrite(data->trace_file, buf, strlen(buf), 1);
@@ -504,8 +505,8 @@ int rewind_and_replay(wtf *data, controller *ctrl) {
                gs->tick - data->local_proposal > data->last_traced_tick) {
                 data->last_traced_tick = gs->tick - data->local_proposal;
                 // no event, just write the hash
-                int sz = snprintf(buf, sizeof(buf), "tick %u  -- hash %" PRIu32 "\n", gs->tick - data->local_proposal,
-                                  arena_hash);
+                int sz = snprintf(buf, sizeof(buf), "tick %" PRIu32 "  -- hash %" PRIu32 "\n",
+                                  gs->tick - data->local_proposal, arena_hash);
                 SDL_RWwrite(data->trace_file, buf, sz, 1);
                 arena_state_dump(gs, buf, sizeof(buf));
                 SDL_RWwrite(data->trace_file, buf, strlen(buf), 1);
@@ -515,8 +516,8 @@ int rewind_and_replay(wtf *data, controller *ctrl) {
         // The next tick is past when we have agreement, so we need to save the last known good game state
         // for future replays
         if(gs_new == NULL && gs->tick - data->local_proposal == confirm_frame && gs->tick > gs_old->tick) {
-            log_debug("saving game state at last agreed on tick %u with hash %" PRIu32, gs->tick - data->local_proposal,
-                      arena_state_hash(gs));
+            log_debug("saving game state at last agreed on tick %" PRIu32 " with hash %" PRIu32,
+                      gs->tick - data->local_proposal, arena_state_hash(gs));
             // save off the game state at the point we last agreed
             // on the state of the game
             gs_new = omf_calloc(1, sizeof(game_state));
@@ -530,9 +531,9 @@ int rewind_and_replay(wtf *data, controller *ctrl) {
         if(data->peer_last_hash_tick && gs->tick - data->local_proposal == data->peer_last_hash_tick &&
            data->peer_last_hash != arena_hash && gs->tick - data->local_proposal <= confirm_frame) {
             if(ev && data->trace_file) {
-                int sz = snprintf(buf, sizeof(buf), "---MISMATCH at %u (%u) got %" PRIu32 " expected %" PRIu32 "\n",
-                                  gs->tick - data->local_proposal, data->peer_last_hash_tick, data->peer_last_hash,
-                                  arena_hash);
+                int sz = snprintf(
+                    buf, sizeof(buf), "---MISMATCH at %" PRIu32 " (%" PRIu32 ") got %" PRIu32 " expected %" PRIu32 "\n",
+                    gs->tick - data->local_proposal, data->peer_last_hash_tick, data->peer_last_hash, arena_hash);
                 SDL_RWwrite(data->trace_file, buf, sz, 1);
 
                 char buf0[EVENT_NAME_BUF_LEN];
@@ -541,14 +542,16 @@ int rewind_and_replay(wtf *data, controller *ctrl) {
                 event_names(buf0, ev->events[0]);
                 event_names(buf1, ev->events[1]);
 
-                sz = snprintf(buf, sizeof(buf), "tick %u -- player 1 %s (%d) -- player 2 %s (%d) -- hash %" PRIu32 "\n",
+                sz = snprintf(buf, sizeof(buf),
+                              "tick %" PRIu32 " -- player 1 %s (%" PRIu8 ") -- player 2 %s (%" PRIu8
+                              ") -- hash %" PRIu32 "\n",
                               ev->tick, buf0, ev->events[0][0], buf1, ev->events[1][0], arena_hash);
                 SDL_RWwrite(data->trace_file, buf, sz, 1);
                 arena_state_dump(gs, buf, sizeof(buf));
                 SDL_RWwrite(data->trace_file, buf, strlen(buf), 1);
             }
 
-            log_debug("arena hash mismatch at %u (%u) -- got %" PRIu32 " expected %" PRIu32 "!",
+            log_debug("arena hash mismatch at %" PRIu32 " (%" PRIu32 ") -- got %" PRIu32 " expected %" PRIu32 "!",
                       gs->tick - data->local_proposal, data->peer_last_hash_tick, data->peer_last_hash, arena_hash);
 
             // Update our last hash to this mismatched one, and send the events to the peer.
@@ -771,8 +774,8 @@ int net_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
         data->gs_bak = omf_calloc(1, sizeof(game_state));
         game_state_clone(ctrl->gs, data->gs_bak);
         send_game_information(data);
-        log_debug("cloned game state at arena tick %u hash %" PRIu32, data->gs_bak->tick - data->local_proposal,
-                  arena_state_hash(data->gs_bak));
+        log_debug("cloned game state at arena tick %" PRIu32 " hash %" PRIu32,
+                  data->gs_bak->tick - data->local_proposal, arena_state_hash(data->gs_bak));
         data->local_proposal = ticks; // reset the tick offset to the start of the match
         data->last_hash_tick = data->gs_bak->tick - data->local_proposal;
         data->last_hash = arena_state_hash(data->gs_bak);
@@ -822,7 +825,8 @@ int net_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
                         data->frame_advantage = (ticks - data->local_proposal) - (peerticks + (avg_rtt(data) / 2));
 
                         if(data->gs_bak && data->synchronized && data->frame_advantage > peer_frame_advantage + 1) {
-                            log_debug("local ticks %u  remote ticks %u (rtt %d) frame advantage %d > %d",
+                            log_debug("local ticks %" PRIu32 "  remote ticks %" PRIu32
+                                      " (rtt %d) frame advantage %d > %d",
                                       ticks - data->local_proposal, peerticks, (avg_rtt(data) / 2),
                                       data->frame_advantage, peer_frame_advantage);
                             ctrl->gs->delay = (data->frame_advantage - peer_frame_advantage) * 2;
@@ -870,7 +874,7 @@ int net_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
                             if(peer_last_hash_tick > data->peer_last_hash_tick) {
                                 data->peer_last_hash_tick = peer_last_hash_tick;
                                 data->peer_last_hash = peer_last_hash;
-                                log_debug("peer last hash is %" PRIu32 " %u, local is %u %" PRIu32,
+                                log_debug("peer last hash is %" PRIu32 " %" PRIu32 ", local is %" PRIu32 " %" PRIu32,
                                           data->peer_last_hash_tick, data->peer_last_hash,
                                           data->gs_bak->tick - data->local_proposal, arena_state_hash(data->gs_bak));
                             }
@@ -890,8 +894,9 @@ int net_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
                                 data->guesses++;
                             } else {
                                 if(!data->synchronized) {
-                                    log_debug("peer %d @ %u guessed our ticks INcorrectly! %u %u %u, actually  %u", id,
-                                              peerticks, start, peerguess, peerguess - start, int_ticks - start);
+                                    log_debug("peer %d @ %" PRIu32 " guessed our ticks INcorrectly! %" PRIu32
+                                              " %" PRIu32 " %" PRIu32 ", actually  %" PRIu32,
+                                              id, peerticks, start, peerguess, peerguess - start, int_ticks - start);
                                 }
                                 data->guesses--;
                             }
@@ -1140,7 +1145,7 @@ int net_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
     if((has_received && int_ticks > data->last_rewind_tick)) {
         // || (data->gs_bak && data->last_received_tick +
         // tick_drift > data->last_rewind_tick)) {
-        log_debug("last received is now %u", data->last_received_tick);
+        log_debug("last received is now %" PRIu32, data->last_received_tick);
         if(rewind_and_replay(data, ctrl)) {
             if(ctrl->gs->rec) {
                 sd_rec_finish(ctrl->gs->rec, ticks - data->local_proposal);
