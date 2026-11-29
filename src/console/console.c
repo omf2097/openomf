@@ -28,20 +28,20 @@ void console_init_cmd(void);
 static int make_argv(char *p, char **argv) {
     // split line into argv, warning: does not handle quoted strings
     int argc = 0;
-    while(isspace(*p)) {
+    while(isspace((unsigned char)*p)) {
         ++p;
     }
     while(*p) {
         if(argv != NULL) {
             argv[argc] = p;
         }
-        while(*p && !isspace(*p)) {
+        while(*p && !isspace((unsigned char)*p)) {
             ++p;
         }
         if(argv != NULL && *p) {
             *p++ = '\0';
         }
-        while(isspace(*p)) {
+        while(isspace((unsigned char)*p)) {
             ++p;
         }
         ++argc;

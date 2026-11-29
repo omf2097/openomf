@@ -347,7 +347,7 @@ void str_tolower(str *dst) {
 static size_t _rstrip_len(const str *src) {
     size_t len = str_size(src);
     const char *ptr = str_c(src);
-    while(len > 0 && isspace(ptr[len - 1])) {
+    while(len > 0 && isspace((unsigned char)ptr[len - 1])) {
         len--;
     }
     return len;
@@ -365,7 +365,7 @@ static size_t _lstrip_len(const str *src) {
     const size_t len = str_size(src);
     const char *ptr = str_c(src);
     for(size_t i = 0; i < len; i++) {
-        if(!isspace(ptr[i])) {
+        if(!isspace((unsigned char)ptr[i])) {
             return i;
         }
     }

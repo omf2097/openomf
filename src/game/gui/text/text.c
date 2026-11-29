@@ -473,7 +473,7 @@ void text_generate_document(text_document *td, str *buf0, font_size font_sz, uin
         bool found = false;
 
         for(size_t i = 0; i < line_len; i++) {
-            if(!isspace(str_at(&t->buf, i))) {
+            if(!isspace((unsigned char)str_at(&t->buf, i))) {
                 found = true;
                 break;
             }
