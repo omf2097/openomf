@@ -18,7 +18,7 @@ jobs:
     container:
       image: ghcr.io/pspdev/pspdev:v20261001
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: apk add --no-cache build-base ninja curl unzip zip tar sdl2-dev pkgconf enet-dev libxmp-dev opusfile-dev libpng-dev
       - name: Trust checkout in build container
