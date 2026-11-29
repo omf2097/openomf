@@ -391,6 +391,8 @@ int game_state_create(game_state *gs, const engine_init_flags *init_flags) {
     scene_init(gs->sc);
     log_set_tick(scene_is_arena(gs->sc), 0);
 
+    str_create(&gs->rectest_failures);
+
     // All done
     return 0;
 
@@ -972,6 +974,10 @@ void game_state_static_tick(game_state *gs, bool replay) {
         if(gs->next_id == SCENE_NONE) {
             log_debug("Next ID is SCENE_NONE! bailing.");
             gs->run = 0;
+            if(str_size(&gs->rectest_failures) > 0) {
+                log_error("RECTEST(s) FAILED:\n%s", str_c(&gs->rectest_failures));
+                exit(1);
+            }
             return;
         }
 
@@ -1304,6 +1310,7 @@ void game_state_free(game_state *gs) {
         }
         omf_free(gs->players[i]);
     }
+    str_free(&gs->rectest_failures);
 
     // Clone check
     (*gs->clones)--;
@@ -1411,6 +1418,8 @@ int game_state_clone(game_state *src, game_state *dst) {
     dst->sc = omf_calloc(1, sizeof(scene));
     scene_clone(src->sc, dst->sc, dst);
 
+    str_from(&dst->rectest_failures, &src->rectest_failures);
+
     dst->new_state = NULL;
 
     (*dst->clones)++;
@@ -1456,6 +1465,11 @@ void game_state_rec_finished(game_state *gs) {
         game_state_set_next(gs, SCENE_NONE);
         return;
     }
+
+    // move str rectest_failures to new_gs
+    str_free(&new_gs->rectest_failures);
+    memcpy(&new_gs->rectest_failures, &gs->rectest_failures, sizeof(str));
+    str_create(&gs->rectest_failures);
 
     gs->new_state = new_gs;
 }
