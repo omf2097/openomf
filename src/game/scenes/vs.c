@@ -622,7 +622,8 @@ int vs_create(scene *scene) {
         ani = &bk_get_info(scene->bk_data, 2)->ani;
         object_set_animation(plug, ani);
         // plug should be happy, sometimes? he is happy on frame 1
-        if(fight_stats->plug_text == PLUG_ENHANCEMENT || fight_stats->plug_text == PLUG_WIN_BIG) {
+        if(fight_stats->plug_text == PLUG_ENHANCEMENT ||
+           (fight_stats->plug_text >= PLUG_WIN_BIG && fight_stats->plug_text < PLUG_WIN_BIG + 3)) {
             object_select_sprite(plug, 1);
         } else {
             object_select_sprite(plug, 0);
