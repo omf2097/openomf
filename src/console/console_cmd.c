@@ -35,15 +35,17 @@ int sort_command_by_name(const void *a, const void *b) {
 int console_cmd_history(game_state *gs, int argc, char **argv) {
     iterator it;
     char *input;
-    char buf[sizeof con->input];
+    str buf;
     int i = 1;
 
+    str_create(&buf);
     list_iter_begin(&con->history, &it);
     foreach(it, input) {
-        snprintf(buf, sizeof buf, "%d. %s", i, input);
-        console_output_addline(buf);
+        str_from_format(&buf, "%d. %s", i, input);
+        console_output_addline(str_c(&buf));
         i++;
     }
+    str_free(&buf);
     return 0;
 }
 
