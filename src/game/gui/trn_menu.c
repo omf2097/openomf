@@ -321,11 +321,6 @@ static void trnmenu_tick(component *c) {
 
     // Check if we need to run submenu done -callback
     if(m->submenu != NULL && trnmenu_is_finished(m->submenu)) {
-        component *sel = component_get_child(c, m->selected);
-        if(sel != NULL) {
-            component_focus(sel, 1);
-        }
-
         if(m->submenu_done) {
             m->submenu_done(c, m->submenu);
         }
@@ -337,6 +332,11 @@ static void trnmenu_tick(component *c) {
 
         component_free(m->submenu);
         m->submenu = NULL;
+
+        component *sel = component_get_child(c, m->selected);
+        if(sel != NULL) {
+            component_focus(sel, 1);
+        }
     }
 
     // Tick hand animation
