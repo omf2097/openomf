@@ -25,8 +25,10 @@ void game_player_free(game_player *gp) {
     chr_score_free(&gp->score);
     har_screencaps_free(&gp->screencaps);
     if(gp->ctrl) {
-        controller_free(gp->ctrl);
-        omf_free(gp->ctrl);
+        controller *ctrl = gp->ctrl;
+        gp->ctrl = NULL;
+        controller_free(ctrl);
+        omf_free(ctrl);
     }
 }
 
