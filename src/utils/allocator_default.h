@@ -19,9 +19,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static const char _text_malloc_error[] = "malloc(%zu) failed";
-static const char _text_calloc_error[] = "calloc(%zu, %zu) failed";
-static const char _text_realloc_error[] = "realloc(%p, %zu) failed";
+static const char _text_malloc_error[] = "malloc(%" PRI_SIZE_T ") failed";
+static const char _text_calloc_error[] = "calloc(%" PRI_SIZE_T ", %" PRI_SIZE_T ") failed";
+static const char _text_realloc_error[] = "realloc(%p, %" PRI_SIZE_T ") failed";
 
 /** @internal */
 #define omf_free_real(ptr) free(ptr)

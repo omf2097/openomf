@@ -11,6 +11,7 @@
 #ifndef COMPAT_H
 #define COMPAT_H
 
+#include <inttypes.h>
 #include <string.h>
 
 #ifdef OMF_HAVE_UCHAR_H
@@ -32,6 +33,17 @@ typedef uint_least32_t char32_t;
 #define ATTR_FORMAT_PRINTF(fmt_idx, args_idx)
 #define ATTR_FORMAT_SCANF(fmt_idx, args_idx)
 #define ATTR_NONNULL(args_idx)
+#endif
+
+#if defined(_WIN32) && defined(_WIN64)
+#define PRI_SIZE_T PRIu64
+#define PRI_PTRDIFF_T PRId64
+#elif defined(_WIN32)
+#define PRI_SIZE_T PRIu32
+#define PRI_PTRDIFF_T PRId32
+#else
+#define PRI_SIZE_T "zu"
+#define PRI_PTRDIFF_T "zd"
 #endif
 
 #endif // COMPAT_H
