@@ -83,6 +83,7 @@ tests=(
     "Player can hold back to block even after being crossed up:BLOCK_DIR.REC"
     "An air-to-air juggle causes air-stop behavior:AIR_STOP.REC"
     "Fire pit fireball does not hit the player which spawned it:OWN_GOAL.REC"
+    "Health 0 HAR is alive:JAG-HEALTH-0-ALIVE.REC"
 )
 
 # Setup temp directory for outputs
