@@ -362,7 +362,7 @@ void player_run_apply(object *obj) {
             // clear this
             trans_x = 0;
             if(script_get_tag_value_by_id(frame, TAG_BM) == 10 && destination > 0 &&
-               labs(obj->pos.x - fixedpt_fromint(destination)) > 0x500) { // 0x500 = 5
+               fixedpt_abs(obj->pos.x - fixedpt_fromint(destination)) > 0x500) { // 0x500 = 5
                 log_debug("HAR walk to %d from %s", destination, fixedpt_cstr(obj->pos.x, -3));
                 har_walk_to(obj, destination);
                 state->phase = ANIM_PHASE_HOLD;
