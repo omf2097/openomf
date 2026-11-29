@@ -64,7 +64,7 @@ char *extract_value(char *line, const char *field_name, int line_number, bool al
 }
 
 int read_entry(FILE *file, sd_language *language, int *line_number) {
-    char line[MAX_LINE];
+    char line[MAX_LINE] = {0};
     *line_number += 1;
     if(!fgets(line, sizeof(line), file)) {
         // EOF is ok here
