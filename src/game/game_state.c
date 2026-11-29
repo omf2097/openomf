@@ -1097,7 +1097,7 @@ void game_state_dynamic_tick(game_state *gs, bool replay) {
     gs->int_tick++;
 }
 
-unsigned int game_state_get_tick(game_state *gs) {
+uint32_t game_state_get_tick(game_state *gs) {
     return gs->tick;
 }
 

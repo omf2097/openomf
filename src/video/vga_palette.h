@@ -2,6 +2,7 @@
 #define VGA_PALETTE_H
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdint.h>
 
 // Standard palette is 256 colors (original vga palette).
@@ -21,6 +22,7 @@ typedef uint8_t vga_pixel;
 // This is what we use for iterating and assigning values. It covers the uint16_t and uint8_t vga_pixel regions.
 // Assert should be used in handlers to ensure we stay withing the [0 ... n ... VGA_PALETTE_SIZE] region.
 typedef int32_t vga_index;
+#define PRIvga_index PRIi32
 
 typedef struct vga_color {
     unsigned char r;

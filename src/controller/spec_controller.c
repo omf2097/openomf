@@ -81,7 +81,7 @@ int spec_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
                         serial_read_str(&ser, &p2->pilot->name);
 
                         uint32_t seed = serial_read_uint32(&ser);
-                        log_debug("spectator random seed set to %u", seed);
+                        log_debug("spectator random seed set to %" PRIu32, seed);
                         random_seed(&ctrl->gs->rand, seed);
 
                         data->nscene = SCENE_ARENA0 + serial_read_int8(&ser);
@@ -106,7 +106,7 @@ int spec_controller_tick(controller *ctrl, uint32_t ticks0, ctrl_event **ev) {
                             if(spec_event.ticks > 100 && !data->started) {
                                 // insert the starting tick into the hashmap so we can offset all events from that
                                 hashmap_put_int(data->tick_lookup, 0, &ctrl->gs->tick, sizeof(ticks));
-                                log_info("spectator start tick was %u", ticks);
+                                log_info("spectator start tick was %" PRIu32, ticks);
 
                                 // jump into the arena scene, keeping the old scene alive
                                 if(game_state_swap_scene(ctrl->gs, data->nscene)) {
@@ -135,7 +135,8 @@ int spec_controller_poll(controller *ctrl, ctrl_event **ev) {
     spec_controller_event *move;
     unsigned int len;
     if(data->max_tick && ticks > data->max_tick) {
-        log_debug("closing controller because tick %u is higher than max_tick %u", ticks, data->max_tick);
+        log_debug("closing controller because tick %" PRIu32 " is higher than max_tick %" PRIu32, ticks,
+                  data->max_tick);
         controller_close(ctrl, ev);
         return 0;
     }

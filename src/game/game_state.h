@@ -34,7 +34,7 @@ void game_state_debug(game_state *gs);
 void game_state_static_tick(game_state *gs, bool replay);
 void game_state_dynamic_tick(game_state *gs, bool replay);
 void game_state_tick_controllers(game_state *gs);
-unsigned int game_state_get_tick(game_state *gs);
+uint32_t game_state_get_tick(game_state *gs);
 scene *game_state_get_scene(game_state *gs);
 unsigned int game_state_is_running(game_state *gs);
 unsigned int game_state_is_paused(game_state *gs);

@@ -920,7 +920,8 @@ void arena_state_dump(game_state *gs, char *buf, size_t bufsize) {
         vec2i pos = object_get_pos(obj_har);
         vec2pt vel = object_get_vel(obj_har);
         off = snprintf(buf + off, bufsize - off,
-                       "player %d  power %d agility %d endurance %d HAR id %d  pos %d,%d, health %d, endurance %d, "
+                       "player %d  power %" PRIu8 " agility %" PRIu8 " endurance %" PRIu8 " HAR id %" PRIu8
+                       "  pos %d,%d, health %" PRIi16 ", endurance %" PRIi32 ", "
                        "velocity %s,%s, state %s, executing_move %d cur_anim %d seed %" PRIu32 "\n",
                        i, player->pilot->power, player->pilot->agility, player->pilot->endurance_level, har->id, pos.x,
                        pos.y, har->health, har->endurance, FIXEDPT_CSTR(vel.x), FIXEDPT_CSTR(vel.y),
@@ -1522,9 +1523,9 @@ static void arena_tick_debug(scene *scene) {
         hars[i] = obj_har[i]->userdata;
     }
 
-    snprintf(buf, 40, "%u", game_state_get_tick(scene->gs));
+    snprintf(buf, 40, "%" PRIu32, game_state_get_tick(scene->gs));
     text_set_from_c(d->tick_text, buf);
-    snprintf(buf, 40, "%u", random_get_seed(&scene->gs->rand));
+    snprintf(buf, 40, "%" PRIu32, random_get_seed(&scene->gs->rand));
     text_set_from_c(d->seed_text, buf);
 
     if(player[0]->ctrl->type == CTRL_TYPE_AI) {
@@ -1537,11 +1538,11 @@ static void arena_tick_debug(scene *scene) {
     }
 
     for(int i = 0; i < 2; i++) {
-        snprintf(buf, sizeof(buf), "%d", hars[i]->health);
+        snprintf(buf, sizeof(buf), "%" PRIi16, hars[i]->health);
         text_set_from_c(d->health_text[i], buf);
-        snprintf(buf, sizeof(buf), "%d", hars[i]->endurance);
+        snprintf(buf, sizeof(buf), "%" PRIi32, hars[i]->endurance);
         text_set_from_c(d->endurance_text[i], buf);
-        snprintf(buf, sizeof(buf), "%s(%d)", state_name(hars[i]->state), hars[i]->state);
+        snprintf(buf, sizeof(buf), "%s(%" PRIu8 ")", state_name(hars[i]->state), hars[i]->state);
         text_set_from_c(d->har_state_text[i], buf);
         snprintf(buf, sizeof(buf), "pos: %.3f %.3f", fixedpt_tofloat(obj_har[i]->pos.x),
                  fixedpt_tofloat(obj_har[i]->pos.y));
