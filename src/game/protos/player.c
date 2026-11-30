@@ -442,8 +442,8 @@ void player_run_apply(object *obj) {
             fixedpt h_vel_modifier;
             fixedpt v_vel_modifier;
             if(har->is_grabbed) {
-                h_vel_modifier = 0x0100;
-                v_vel_modifier = 0x0100;
+                h_vel_modifier = FIXEDPT_ONE;
+                v_vel_modifier = FIXEDPT_ONE;
             } else {
                 h_vel_modifier = obj->horizontal_velocity_modifier;
                 v_vel_modifier = obj->vertical_velocity_modifier;
