@@ -42,7 +42,8 @@
 #include <time.h>
 
 // slowest dynamic tick, in ms
-#define MS_PER_OMF_TICK_SLOWEST 60
+// 0x3c00 = 60
+#define MS_PER_OMF_TICK_SLOWEST 0x3c00
 
 static void _setup_rec_controller(game_state *gs, int player_id, sd_rec_file *rec);
 
@@ -1316,7 +1317,7 @@ void game_state_free(game_state *gs) {
 }
 
 int game_state_ms_per_dyntick(game_state *gs) {
-    float tmp;
+    fixedpt tmp;
 
     switch(gs->this_id) {
         case SCENE_ARENA0:
@@ -1326,10 +1327,12 @@ int game_state_ms_per_dyntick(game_state *gs) {
         case SCENE_ARENA4:
             if(gs->warp_speed) {
                 // If warp speed (for debugging) is turned on, go fast.
-                return 1.0f;
+                return 1;
             }
-            tmp = 8.0f + MS_PER_OMF_TICK_SLOWEST - ((float)gs->speed / 15.0f) * MS_PER_OMF_TICK_SLOWEST;
-            return (int)tmp;
+            // 0x800 = 8, 0xf00 = 15
+            tmp = 0x800 + MS_PER_OMF_TICK_SLOWEST -
+                  fixedpt_xdiv(fixedpt_mul(fixedpt_fromint(gs->speed), MS_PER_OMF_TICK_SLOWEST), 0xf00);
+            return fixedpt_toint(tmp);
     }
     return STATIC_TICKS;
 }
