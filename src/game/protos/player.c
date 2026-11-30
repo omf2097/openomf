@@ -441,7 +441,7 @@ void player_run_apply(object *obj) {
             har *har = object_get_userdata(obj);
             fixedpt h_vel_modifier;
             fixedpt v_vel_modifier;
-            if(har->is_grabbed) {
+            if(har && har->is_grabbed) {
                 h_vel_modifier = FIXEDPT_ONE;
                 v_vel_modifier = FIXEDPT_ONE;
             } else {
