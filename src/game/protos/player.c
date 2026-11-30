@@ -434,11 +434,12 @@ void player_run_apply(object *obj) {
         if(script_is_tag_set_by_id(frame, TAG_V)) {
             obj->vel.x =
                 fixedpt_mul(fixedpt_fromint(trans_x * (mp & 0x20 ? -1 : 1)), obj->horizontal_velocity_modifier);
-            obj->vel.y = fixedpt_mul(fixedpt_fromint(trans_y), obj->horizontal_velocity_modifier);
+            obj->vel.y = fixedpt_mul(fixedpt_fromint(trans_y), obj->vertical_velocity_modifier);
             // log_debug("vel x+%d, y+%d to x=%f, y=%f", trans_x * (mp & 0x20 ? -1 : 1), trans_y, obj->vel.x,
             // obj->vel.y);
         } else {
-            obj->pos.x += fixedpt_fromint(trans_x * (mp & 0x20 ? -1 : 1));
+            obj->pos.x +=
+                fixedpt_mul(fixedpt_fromint(trans_x * (mp & 0x20 ? -1 : 1)), obj->horizontal_velocity_modifier);
             if(!ab_flag) {
                 if(obj->pos.x < ARENA_LEFT_WALL_PT && obj->group == GROUP_HAR) {
                     if(script_is_tag_set_by_id(frame, TAG_E) && enemy) {
@@ -452,7 +453,7 @@ void player_run_apply(object *obj) {
                     obj->wall_collision = WALL_HIT_RIGHT;
                 }
             }
-            obj->pos.y += fixedpt_fromint(trans_y);
+            obj->pos.y += fixedpt_mul(fixedpt_fromint(trans_y), obj->vertical_velocity_modifier);
             // log_debug("pos x+%d, y+%d to x=%f, y=%f", trans_x * (mp & 0x20 ? -1 : 1), trans_y, obj->pos.x,
             // obj->pos.y);
         }
