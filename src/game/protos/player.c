@@ -448,8 +448,7 @@ void player_run_apply(object *obj) {
                 h_vel_modifier = obj->horizontal_velocity_modifier;
                 v_vel_modifier = obj->vertical_velocity_modifier;
             }
-            obj->pos.x +=
-                fixedpt_mul(fixedpt_fromint(trans_x * (mp & 0x20 ? -1 : 1)), h_vel_modifier);
+            obj->pos.x += fixedpt_mul(fixedpt_fromint(trans_x * (mp & 0x20 ? -1 : 1)), h_vel_modifier);
             if(!ab_flag) {
                 if(obj->pos.x < ARENA_LEFT_WALL_PT && obj->group == GROUP_HAR) {
                     if(script_is_tag_set_by_id(frame, TAG_E) && enemy) {
