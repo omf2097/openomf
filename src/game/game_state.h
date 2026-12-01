@@ -31,6 +31,7 @@ void game_state_render(game_state *gs);
 unsigned game_state_get_framebuffer_options(game_state *gs);
 void game_state_palette_transform(game_state *gs);
 void game_state_debug(game_state *gs);
+void game_state_enter_debugger(game_state *gs);
 void game_state_static_tick(game_state *gs, bool replay);
 void game_state_dynamic_tick(game_state *gs, bool replay);
 void game_state_tick_controllers(game_state *gs);

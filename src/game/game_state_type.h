@@ -109,6 +109,8 @@ typedef struct game_state_t {
     struct random_t rand;
 
     sd_rec_file *rec;
+    bool visual_debugger;
+    bool debugger_render;
 
     controller *menu_ctrl;
 

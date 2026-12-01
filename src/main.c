@@ -156,6 +156,7 @@ int main(int argc, char *argv[]) {
 
     if(force_renderer->count > 0) {
         strncpy_or_truncate(init_flags.force_renderer, force_renderer->sval[0], sizeof(init_flags.force_renderer));
+        init_flags.exit_rec_on_assert_fail = strcmp(init_flags.force_renderer, "NULL") == 0;
     }
     if(force_audio_backend->count > 0) {
         strncpy_or_truncate(init_flags.force_audio_backend, force_audio_backend->sval[0],
