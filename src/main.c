@@ -101,6 +101,7 @@ int main(int argc, char *argv[]) {
     if(nerrors > 0) {
         arg_print_errors(stderr, end, progname);
         fprintf(stderr, "Try '%s --help' for more information.\n", progname);
+        retval = 1;
         goto exit_0;
     }
 
@@ -188,6 +189,7 @@ int main(int argc, char *argv[]) {
     if(log_level->count > 0) {
         if(!is_log_level(log_level->sval[0])) {
             fprintf(stderr, "Invalid loging level value %s\n", log_level->sval[0]);
+            retval = 1;
             goto exit_0;
         }
         log_set_level(log_level_text_to_enum(log_level->sval[0], LOG_INFO));
@@ -199,6 +201,7 @@ int main(int argc, char *argv[]) {
 
     // Load file paths
     if(!resource_path_init()) {
+        retval = 1;
         goto exit_0;
     }
     resource_path_create_dirs();
@@ -221,6 +224,7 @@ int main(int argc, char *argv[]) {
     if(settings_init(path_c(&settings_filename))) {
         err_msgbox("Failed to initialize settings file");
         log_error("Failed to initialize settings file");
+        retval = 1;
         goto exit_1;
     }
     settings_load();
@@ -254,22 +258,26 @@ int main(int argc, char *argv[]) {
     }
 
     if(!time_init()) {
+        retval = 1;
         goto exit_2;
     }
 
     if(!joystick_init()) {
+        retval = 1;
         goto exit_3;
     }
 
     // Init enet
     if(enet_initialize() != 0) {
         err_msgbox("Failed to initialize enet");
+        retval = 1;
         goto exit_4;
     }
 
     // Initialize engine
     if(engine_init(&init_flags)) {
         err_msgbox("Failed to initialize game engine: %s", log_last_error());
+        retval = 1;
         goto exit_5;
     }
 
