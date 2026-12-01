@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 
 if [ -z "$1" ]; then
-    echo "Usage: $0 <build-dir>" >&2
+    echo "Usage: $0 <build-dir> [max-jobs]" >&2
     exit 1
 fi
 
 export BUILD_DIR="$1"
+MAX_JOBS="${2:-10}"
+
 OPENOMF_BIN=$(find "$BUILD_DIR" -name openomf -type f -exec test -x {} \; -print | head -n1)
 if [ -z "$OPENOMF_BIN" ]; then
     echo "Could not find openomf executable from $BUILD_DIR" >&2
@@ -90,16 +92,18 @@ tests=(
 temp_dir=$(mktemp -d)
 trap 'rm -rf "$temp_dir"' EXIT
 
+LOCK_FILE="$temp_dir/print.lock"
+FAIL_LOG="$temp_dir/failures.list"
+touch "$FAIL_LOG"
+
 interrupt() {
     echo "Test run interrupted" >&2
+    kill $(jobs -rp) 2>/dev/null || true
     exit 1
 }
 trap interrupt INT
 
-fail_count=0
-fail_summary=""
-
-echo "Running tests..."
+echo "Running tests (max $MAX_JOBS parallel jobs)..."
 
 RUNDIR=$(pwd)
 
@@ -115,29 +119,43 @@ if $OPENOMF_BIN --force-audio-backend=NULL --force-renderer=NULL --speed=10 -P "
     exit 1
 fi
 
-i=0
-for test in "${tests[@]}"; do
-    IFS=':' read -r desc filename <<< "$test"
+run_test() {
+    local idx="$1"
+    local desc="$2"
+    local filename="$3"
+    local output_file="$temp_dir/output_${idx}.log"
+
+    if $OPENOMF_BIN --force-audio-backend=NULL --force-renderer=NULL --speed=10 -P "$RUNDIR/rectests/${filename}" >"$output_file" 2>&1; then
+        flock "$LOCK_FILE" printf "%s : PASS\n" "$desc"
+    else
+        (
+            flock -x 200
+            printf "%s : FAILED (%s)\n" "$desc" "$filename"
+            cat "$output_file"
+            echo "$filename" >> "$FAIL_LOG"
+        ) 200>"$LOCK_FILE"
+    fi
+}
+
+for i in "${!tests[@]}"; do
+    while [ "$(jobs -rp | wc -l)" -ge "$MAX_JOBS" ]; do
+        wait -n 2>/dev/null || true
+    done
+
+    IFS=':' read -r desc filename <<< "${tests[$i]}"
     # Trim whitespace from description and filename
     desc=$(echo "$desc" | sed -re 's/^[[:blank:]]+|[[:blank:]]+$//g')
     filename=$(echo "$filename" | sed -re 's/^[[:blank:]]+|[[:blank:]]+$//g')
-    output_file="$temp_dir/output_$i.log"
 
-    echo -n "${desc} :"
-    if $OPENOMF_BIN --force-audio-backend=NULL --force-renderer=NULL --speed=10 -P "$RUNDIR/rectests/${filename}" >"$output_file"  2>&1; then
-        echo " PASS"
-    else
-        echo " FAILED (${filename})"
-        fail_summary="${fail_summary} ${filename}"
-        cat $output_file
-        ((fail_count++))
-    fi
-    ((i++))
+    run_test "$i" "$desc" "$filename" &
 done
 
-if [ $fail_count -ne 0 ]; then
-    fail_summary="Failed ${fail_count} tests:${fail_summary}"
-    echo "${fail_summary}"
+wait
+
+fail_count=$(wc -l < "$FAIL_LOG" | tr -d ' ')
+if [ "$fail_count" -ne 0 ]; then
+    fail_summary=$(tr '\n' ' ' < "$FAIL_LOG" | sed 's/ $//')
+    echo "Failed ${fail_count} tests: ${fail_summary}"
 
     # Exit with non-zero status if any test failed
     exit $fail_count
