@@ -387,6 +387,7 @@ int game_state_create(game_state *gs, const engine_init_flags *init_flags) {
 
     // Initialize scene
     scene_init(gs->sc);
+    log_set_tick(scene_is_arena(gs->sc), 0);
 
     // All done
     return 0;
@@ -819,6 +820,7 @@ int game_state_swap_scene(game_state *gs, int scene_id) {
 
     // All done.
     gs->tick = 0;
+    log_set_tick(scene_is_arena(gs->sc), 0);
     return 0;
 
 error_1:
@@ -1005,6 +1007,7 @@ void game_state_static_tick(game_state *gs, bool replay) {
 
 // This function is called when the game speed requires it
 void game_state_dynamic_tick(game_state *gs, bool replay) {
+    log_set_tick(scene_is_arena(gs->sc), gs->tick);
 
     if(replay) {
         // hit pause is meaningless when replaying
@@ -1306,6 +1309,7 @@ void game_state_free(game_state *gs) {
         // don't free the rest, a clone is still using it
         return;
     }
+    log_set_tick(false, 0);
 
     omf_free(gs->clones);
 

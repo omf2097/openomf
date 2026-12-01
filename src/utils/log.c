@@ -32,6 +32,7 @@ typedef struct log_state {
     log_target targets[MAX_TARGETS];
     int target_count;
     uint32_t tick;
+    bool in_fight;
 } log_state;
 
 static const char *level_names[] = {
@@ -190,11 +191,16 @@ ATTR_NONNULL(3) static void log_vmsg_channel(trace_channel module, log_level lev
     assert(module >= TRACE_NONE && module < TRACE_COUNT);
     char dt[16];
     char module_tag[64];
+    char tick_tag[16] = "";
     const char *color = level_colors[level];
     const char *name = level_names[level];
 
     if(drop_log(module, level, state->level)) {
         return;
+    }
+
+    if(level <= LOG_DEBUG && state->in_fight) {
+        snprintf(tick_tag, sizeof(tick_tag), "[%" PRIu32 "] ", state->tick);
     }
 
     format_timestamp(dt, 16);
@@ -208,9 +214,9 @@ ATTR_NONNULL(3) static void log_vmsg_channel(trace_channel module, log_level lev
             continue;
         }
         if(state->colors && target->colors) {
-            fprintf(target->fp, "%s %s%-5s\x1b[0m%s \x1b[0m ", dt, color, name, module_tag);
+            fprintf(target->fp, "%s %s%-5s\x1b[0m%s \x1b[0m %s", dt, color, name, module_tag, tick_tag);
         } else {
-            fprintf(target->fp, "%s %-5s%s ", dt, name, module_tag);
+            fprintf(target->fp, "%s %-5s%s %s", dt, name, module_tag, tick_tag);
         }
         va_list args_copy;
         va_copy(args_copy, args);
@@ -249,4 +255,10 @@ void log_trace(trace_channel module, const char *fmt, ...) {
 
 const char *log_last_error(void) {
     return last_error;
+}
+
+void log_set_tick(bool in_fight, uint32_t tick) {
+    assert(state != NULL);
+    state->in_fight = in_fight;
+    state->tick = tick;
 }
