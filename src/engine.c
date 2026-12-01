@@ -164,9 +164,7 @@ void save_rec(game_state *gs) {
 
 void engine_run(const engine_init_flags *init_flags) {
     SDL_Event e;
-    int visual_debugger = 0;
     int debugger_proceed = 0;
-    int debugger_render = 0;
 
     // if mouse_visible_ticks <= 0, hide mouse
     uint64_t mouse_visible_ticks = 1000;
@@ -234,12 +232,12 @@ void engine_run(const engine_init_flags *init_flags) {
                         video_draw_atlas(false);
                     }
                     if(e.key.keysym.sym == SDLK_F5) {
-                        visual_debugger = !visual_debugger;
+                        gs->visual_debugger = !gs->visual_debugger;
                     }
-                    if(visual_debugger && !console_window_is_open() && e.key.keysym.sym == SDLK_SPACE) {
+                    if(gs->visual_debugger && !console_window_is_open() && e.key.keysym.sym == SDLK_SPACE) {
                         dynamic_wait += 20;
                         static_wait += 20;
-                    } else if(visual_debugger && !console_window_is_open() &&
+                    } else if(gs->visual_debugger && !console_window_is_open() &&
                               (e.key.keysym.sym >= SDLK_1 && e.key.keysym.sym <= SDLK_9)) {
                         debugger_proceed = 1 + e.key.keysym.sym - SDLK_1;
                     }
@@ -249,11 +247,11 @@ void engine_run(const engine_init_flags *init_flags) {
                             controller_rewind(game_state_get_player(gs, 1)->ctrl);
                             // check if we need to replace the game state
                             engine_check_and_replace_game_state(&gs);
-                            visual_debugger = 1;
+                            gs->visual_debugger = true;
                         }
                     }
                     if(e.key.keysym.sym == SDLK_F6) {
-                        debugger_render = !debugger_render;
+                        gs->debugger_render = !gs->debugger_render;
                     }
                     break;
                 case SDL_JOYDEVICEADDED:
@@ -330,11 +328,13 @@ void engine_run(const engine_init_flags *init_flags) {
         // Render scene
         uint64_t frame_dt = time_ms() - frame_start;
         frame_start = time_ms();
-        if(!visual_debugger) {
+        if(gs->visual_debugger) {
+            dynamic_wait = 0;
+            static_wait = 0;
+            console_tick(gs);
+        } else {
             dynamic_wait += frame_dt;
             static_wait += frame_dt;
-        } else {
-            console_tick(gs);
         }
 
         // drop ticks if it's been too long since they were due
@@ -393,7 +393,7 @@ void engine_run(const engine_init_flags *init_flags) {
         if(enable_screen_updates) {
             video_render_prepare(game_state_get_framebuffer_options(gs));
             game_state_render(gs);
-            if(debugger_render) {
+            if(gs->debugger_render) {
                 game_state_debug(gs);
             }
             osd_render();

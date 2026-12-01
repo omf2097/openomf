@@ -706,6 +706,12 @@ void game_state_debug(game_state *gs) {
 #endif
 }
 
+void game_state_enter_debugger(game_state *gs) {
+    gs->visual_debugger = true;
+    gs->debugger_render = true;
+    gs->warp_speed = 0;
+}
+
 int game_state_swap_scene(game_state *gs, int scene_id) {
     // Remove old objects
     render_obj *robj;
@@ -1069,6 +1075,9 @@ void game_state_dynamic_tick(game_state *gs, bool replay) {
     // Poll input. If console is opened, do not poll the controllers.
     if((!console_window_is_open() || gs->init_flags->playback) && !replay) {
         scene_input_poll(gs->sc);
+        if(gs->visual_debugger) {
+            return;
+        }
     }
 
     if(!game_state_is_paused(gs)) {
