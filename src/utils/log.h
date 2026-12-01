@@ -164,4 +164,9 @@ void log_msg(log_level level, const char *fmt, ...) ATTR_FORMAT_PRINTF(2, 3);
  */
 const char *log_last_error(void);
 
+/**
+ * @brief Set current tick and in_fight status.
+ */
+void log_set_tick(bool in_fight, uint32_t tick);
+
 #endif // LOG_H
