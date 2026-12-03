@@ -31,11 +31,16 @@ void sd_chr_create(sd_chr_file *chr) {
 }
 
 void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_pilot *pilot) {
+    int32_t pilot_total_value = calculate_trade_value(pilot) + pilot->money + (har_prices[0] * 85) / 100;
     int ranked = 0;
     for(uint32_t i = 0; i < trn->enemy_count; i++) {
         chr->enemies[i] = omf_calloc(1, sizeof(sd_chr_enemy));
         sd_pilot_create(&chr->enemies[i]->pilot);
         sd_pilot_clone(&chr->enemies[i]->pilot, trn->enemies[i]);
+        chr->enemies[i]->pilot.money += pilot_total_value / 2;
+        if(chr->enemies[i]->pilot.har_id == 255) {
+            purchase_random_har(&chr->enemies[i]->pilot);
+        }
         if(!trn->enemies[i]->secret) {
             ranked++;
             chr->enemies[i]->pilot.rank = ranked;
@@ -47,7 +52,6 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     chr->pilot.enemies_ex_unranked = ranked;
     chr->pilot.rank = ranked + 1;
 
-    int32_t pilot_total_value = calculate_trade_value(&chr->pilot) + chr->pilot.money + (har_prices[0] * 85) / 100;
     float extra_value = (pilot_total_value - trn->assumed_initial_value) / 320;
     int32_t extra = extra_value / 0.6f;
     if(extra > 1500) {
@@ -119,10 +123,6 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
         chr->enemies[i] = omf_calloc(1, sizeof(sd_chr_enemy));
         sd_pilot_create(&chr->enemies[i]->pilot);
         sd_pilot_load_player_from_mem(mr, &chr->enemies[i]->pilot);
-        if(chr->enemies[i]->pilot.har_id == 255) {
-            // pick a random HAR
-            purchase_random_har(&chr->enemies[i]->pilot);
-        }
         purchase_random_har_upgrades(&chr->enemies[i]->pilot);
         if(trn_loaded) {
             memcpy(&chr->enemies[i]->pilot.palette, &sd_pic_get(&pic, trn.enemies[i]->photo_id)->pal,
