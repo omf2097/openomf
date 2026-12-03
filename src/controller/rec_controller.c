@@ -123,7 +123,8 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
                         if(init_flags->playback <= 1) {
                             if(init_flags->exit_rec_on_assert_fail) {
                                 // no need to continue, we're only playing a single rec.
-                                crash_with_args("RECTEST Failed on tick %" PRIu32 " %s", ticks, description);
+                                log_error("RECTEST Failed on tick %" PRIu32 " %s", ticks, description);
+                                exit(1);
                             }
                             game_state_enter_debugger(ctrl->gs);
                             return 0;
