@@ -31,7 +31,7 @@ bool confirm_trade(component *c, void *userdata) {
     sd_pilot *cur_pilot = &p1->chr->pilot;
     sd_pilot *new_pilot = p1->pilot;
     int trade_value = calculate_trade_value(cur_pilot);
-    int har_value = har_price(new_pilot->har_id);
+    int har_value = har_prices[new_pilot->har_id];
     cur_pilot->money += trade_value - har_value;
     cur_pilot->har_id = new_pilot->har_id;
     cur_pilot->leg_speed = 0;
@@ -64,7 +64,7 @@ void lab_menu_trade(component *c, void *userdata) {
     sd_pilot *new_pilot = p1->pilot;
     char tmp[100];
     int trade_value = calculate_trade_value(cur_pilot);
-    int har_value = har_price(new_pilot->har_id);
+    int har_value = har_prices[new_pilot->har_id];
     if(trade_value == har_value) {
         unsafe_snprintf(tmp, 100, lang_get(520), lang_get(31 + cur_pilot->har_id), lang_get(31 + new_pilot->har_id));
     } else if(trade_value > har_value) {

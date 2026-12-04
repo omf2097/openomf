@@ -26,10 +26,6 @@ static void lab_menu_focus_leg_speed(component *c, bool focused, void *userdata)
 static void lab_menu_focus_armor(component *c, bool focused, void *userdata);
 static void lab_menu_focus_stun_resistance(component *c, bool focused, void *userdata);
 
-int har_price(int har_id) {
-    return har_prices[har_id];
-}
-
 void lab_menu_customize_done(component *c, void *userdata) {
     trnmenu_finish(component_get_parent(c));
 }
