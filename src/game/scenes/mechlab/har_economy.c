@@ -1,5 +1,6 @@
 #include "game/scenes/mechlab/har_economy.h"
 #include "formats/pilot.h"
+#include "game/protos/fight_stats.h"
 #include "utils/c_array_util.h"
 #include "utils/log.h"
 #include "utils/random.h"
@@ -195,4 +196,58 @@ int calculate_winnings(sd_pilot *winner, sd_pilot *loser, float winnings_multipl
     winnings *= 0.7f;
     winnings *= winnings_multiplier;
     return winnings;
+}
+
+int sell_highest_value_upgrade(sd_pilot *pilot, char *sold) {
+    int32_t prices[] = {
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->arm_power] * arm_leg_multiplier,
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->arm_speed] * arm_leg_multiplier,
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->leg_power] * arm_leg_multiplier,
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->leg_speed] * arm_leg_multiplier,
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->stun_resistance] * stun_res_multiplier,
+        har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[pilot->armor] * armor_multiplier,
+    };
+    int max_idx = -1;
+    int32_t max_price = 0;
+    for(unsigned i = 0; i < N_ELEMENTS(prices); ++i) {
+        if(prices[i] > max_price) {
+            max_price = prices[i];
+            max_idx = i;
+        }
+    }
+    switch(max_idx) {
+        case 0:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM POWER", pilot->arm_power + 1);
+            pilot->arm_power--;
+            break;
+        case 1:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM SPEED", pilot->arm_speed + 1);
+            pilot->arm_speed--;
+            break;
+        case 2:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG POWER", pilot->leg_power + 1);
+            pilot->leg_power--;
+            break;
+        case 3:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG SPEED", pilot->leg_speed + 1);
+            pilot->leg_speed--;
+            break;
+        case 4:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d STUN RES.", pilot->stun_resistance + 1);
+            pilot->stun_resistance--;
+            break;
+        case 5:
+            pilot->money += (prices[max_idx] * 70) / 100;
+            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARMOR PLATE", pilot->armor + 1);
+            pilot->armor--;
+            break;
+        default:
+            return 0;
+    }
+    return 1;
 }
