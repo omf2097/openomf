@@ -510,48 +510,6 @@ int vs_create(scene *scene) {
     game_player *player1 = game_state_get_player(scene->gs, 0);
     game_player *player2 = game_state_get_player(scene->gs, 1);
 
-    if(player2->pilot == NULL) {
-        // display the financial report with your host Plug!
-
-        // generate a new HAR trade list based on your HAR's value
-        // and your money
-        // TODO figure out how this really works, but this'll do for now
-        int trade_value = calculate_trade_value(player1->pilot);
-        int8_t trades[10];
-        memset(trades, -1, sizeof(trades));
-        uint8_t tradecount = 0;
-
-        // collect all the HARs we can afford that are
-        // not the current model
-        for(int i = 0; i < 11; i++) {
-            if(i == player1->pilot->har_id) {
-                // don't trade for the current HAR
-                continue;
-            }
-            if(har_price(i) < trade_value + player1->pilot->money) {
-                trades[tradecount] = i;
-                tradecount++;
-            }
-        }
-
-        // choose 5 random ones and pack them into the bitmask
-        uint16_t new_trades = 0;
-        for(int i = 0; i < min2(5, tradecount);) {
-            uint8_t choice = rand_int(tradecount);
-            if(trades[choice] != -1) {
-                new_trades |= 1 << trades[choice];
-                trades[choice] = -1;
-                i++;
-            }
-        }
-
-        player1->pilot->har_trades = new_trades;
-    } else {
-        char title[128];
-        snprintf(title, 128, "%s VS. %s", str_c(&player1->pilot->name), str_c(&player2->pilot->name));
-        local->vs_text = create_vs_text(title);
-    }
-
     // Set player palettes
     palette_load_player_colors(&player1->pilot->palette, 0);
     if(player2->pilot) {
@@ -569,6 +527,10 @@ int vs_create(scene *scene) {
     game_state_add_object(scene->gs, player1_har, RENDER_LAYER_MIDDLE, 0, 0);
 
     if(player2->pilot) {
+        char title[128];
+        snprintf(title, 128, "%s VS. %s", str_c(&player1->pilot->name), str_c(&player2->pilot->name));
+        local->vs_text = create_vs_text(title);
+
         object *player2_har = omf_calloc(1, sizeof(object));
         object_create(player2_har, scene->gs, vec2i_create(160, 0), vec2pt_create(0, 0));
         object_set_animation(player2_har, ani);
@@ -613,8 +575,10 @@ int vs_create(scene *scene) {
         object_set_direction(player2_portrait, OBJECT_FACE_LEFT);
         object_set_halt(player2_portrait, 1);
         game_state_add_object(scene->gs, player2_portrait, RENDER_LAYER_TOP, 0, 0);
-
     } else {
+        // display the financial report with your host Plug!
+        player1->pilot->har_trades = calculate_available_trades(player1->pilot);
+
         // plug time!!!!!!!111eleven!
         object *plug = omf_calloc(1, sizeof(object));
         fight_stats *fight_stats = &scene->gs->fight_stats;

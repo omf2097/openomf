@@ -32,6 +32,7 @@ static const int32_t arm_leg_multiplier = 2;
 static const int32_t stun_res_multiplier = 3;
 static const int32_t armor_multiplier = 5;
 
+uint16_t calculate_available_trades(const sd_pilot *pilot);
 int calculate_trade_value(const sd_pilot *pilot);
 int calculate_repair_cost(const sd_pilot *pilot, int damage);
 int calculate_winnings(sd_pilot *winner, sd_pilot *loser, float winnings_multiplier);
