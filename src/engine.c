@@ -355,7 +355,7 @@ void engine_run(const engine_init_flags *init_flags) {
 
             // Tick static features. This is a fixed with-rate tick, and is meant for running things
             // that are not dependent on game speed (such as menus).
-            has_static = static_wait > STATIC_TICKS;
+            has_static = static_wait >= STATIC_TICKS;
             if(has_static) {
                 game_state_static_tick(gs, false);
                 // check if we need to replace the game state
@@ -368,7 +368,7 @@ void engine_run(const engine_init_flags *init_flags) {
             // Tick dynamic features. This is a dynamically changing tick, and it depends on things such as
             // hit-pause, hit slowdown and game-speed slider. It is meant for ticking everything that has to do
             // with the actual gameplay stuff.
-            has_dynamic = dynamic_wait > dyntick_ms;
+            has_dynamic = dynamic_wait >= dyntick_ms;
             if(has_dynamic) {
                 game_state_dynamic_tick(gs, false);
                 // check if we need to replace the game state
