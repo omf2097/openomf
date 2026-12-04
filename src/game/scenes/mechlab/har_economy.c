@@ -9,7 +9,6 @@
 uint16_t calculate_available_trades(const sd_pilot *pilot) {
     // generate a new HAR trade list based on your HAR's value
     // and your money
-    // TODO figure out how this really works, but this'll do for now
     int trade_value = calculate_trade_value(pilot);
     int8_t trades[10];
     memset(trades, -1, sizeof(trades));
@@ -22,7 +21,7 @@ uint16_t calculate_available_trades(const sd_pilot *pilot) {
             // don't trade for the current HAR
             continue;
         }
-        if(har_prices[i] < trade_value + pilot->money) {
+        if(har_prices[i] <= trade_value + pilot->money) {
             trades[tradecount] = i;
             tradecount++;
         }
