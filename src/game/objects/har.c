@@ -908,6 +908,7 @@ void calc_damage_and_stun(object *obj, af_move *move, int *damage, int *stun) {
 
 void har_take_damage(object *obj, af_move *move) {
     har *h = object_get_userdata(obj);
+    game_player *player = game_state_get_player(obj->gs, h->player_id);
     game_player *other_player = game_state_get_player(obj->gs, !h->player_id);
     object *other_har = game_state_find_object(obj->gs, other_player->har_obj_id);
 
@@ -925,6 +926,14 @@ void har_take_damage(object *obj, af_move *move) {
 
     // rehits do 60% more damage
     damage = h->rehit_combo ? (10 * damage) / 6 : damage;
+
+    // in tournament mode, damage is mitigated by armor: (Armor + 2.5) * 0.25
+    if(is_tournament(obj->gs)) {
+        const fixedpt quarter = 0x40;      // 0.25
+        const fixedpt armor_magic = 0x280; // 2.5
+        fixedpt armor_divisor = fixedpt_mul(fixedpt_add(fixedpt_fromint(player->pilot->armor), armor_magic), quarter);
+        damage = fixedpt_toint(fixedpt_xdiv(fixedpt_fromint(damage), armor_divisor));
+    }
 
     // Save damage taken
     h->last_damage_value = damage;
@@ -957,23 +966,10 @@ void har_take_damage(object *obj, af_move *move) {
     }
     vector_free(&vec);
 
-    game_player *player = game_state_get_player(obj->gs, h->player_id);
     // If god mode is not on, take damage
     // Throw damage is delayed until after the throw ends
     if(!player->god && !h->throw_duration) {
-        if(player->pilot->photo) {
-            // in tournament mode, damage is mitigated by armor
-            // (Armor + 2.5) * .25
-            const fixedpt quarter = 0x40;      // 0.25
-            const fixedpt armor_magic = 0x280; // 2.5
-            fixedpt armor_divisor =
-                fixedpt_mul(fixedpt_add(fixedpt_fromint(player->pilot->armor), armor_magic), quarter);
-            log_debug("Applying %d damage to %d health modulated by armor %s", damage, h->health,
-                      fixedpt_cstr(armor_divisor, -3));
-            h->health -= fixedpt_toint(fixedpt_xdiv(fixedpt_fromint(damage), armor_divisor));
-        } else {
-            h->health -= damage;
-        }
+        h->health -= damage;
         apply_stun_damage(obj, stun);
     }
 
