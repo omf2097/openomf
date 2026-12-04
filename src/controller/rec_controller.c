@@ -222,6 +222,9 @@ void rec_controller_step_back(controller *ctrl) {
 
     game_state *gs_new = omf_calloc(1, sizeof(game_state));
     game_state_clone(gs_bak, gs_new);
+    // Keep debugger on even if moving back in time
+    gs_new->visual_debugger = ctrl->gs->visual_debugger;
+    gs_new->debugger_render = ctrl->gs->debugger_render;
     ctrl->gs->new_state = gs_new;
 
     data->last_tick = ctrl->gs->tick;
