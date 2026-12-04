@@ -1074,8 +1074,9 @@ void game_state_dynamic_tick(game_state *gs, bool replay) {
 
     // Poll input. If console is opened, do not poll the controllers.
     if((!console_window_is_open() || gs->init_flags->playback) && !replay) {
+        bool initial_debugger_on = gs->visual_debugger;
         scene_input_poll(gs->sc);
-        if(gs->visual_debugger) {
+        if(!initial_debugger_on && gs->visual_debugger) {
             return;
         }
     }
