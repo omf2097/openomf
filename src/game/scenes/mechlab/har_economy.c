@@ -3,7 +3,43 @@
 #include "game/protos/fight_stats.h"
 #include "utils/c_array_util.h"
 #include "utils/log.h"
+#include "utils/miscmath.h"
 #include "utils/random.h"
+
+uint16_t calculate_available_trades(const sd_pilot *pilot) {
+    // generate a new HAR trade list based on your HAR's value
+    // and your money
+    // TODO figure out how this really works, but this'll do for now
+    int trade_value = calculate_trade_value(pilot);
+    int8_t trades[10];
+    memset(trades, -1, sizeof(trades));
+    uint8_t tradecount = 0;
+
+    // collect all the HARs we can afford that are
+    // not the current model
+    for(int i = 0; i < 11; i++) {
+        if(i == pilot->har_id) {
+            // don't trade for the current HAR
+            continue;
+        }
+        if(har_prices[i] < trade_value + pilot->money) {
+            trades[tradecount] = i;
+            tradecount++;
+        }
+    }
+
+    // choose 5 random ones and pack them into the bitmask
+    uint16_t new_trades = 0;
+    for(int i = 0; i < min2(5, tradecount);) {
+        uint8_t choice = rand_int(tradecount);
+        if(trades[choice] != -1) {
+            new_trades |= 1 << trades[choice];
+            trades[choice] = -1;
+            i++;
+        }
+    }
+    return new_trades;
+}
 
 bool har_can_upgrade(sd_pilot *pilot, enum HAR_UPGRADE upgrade) {
     switch(upgrade) {
