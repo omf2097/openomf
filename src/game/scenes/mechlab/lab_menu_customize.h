@@ -5,7 +5,6 @@
 #include "game/protos/scene.h"
 
 component *lab_menu_customize_create(scene *s);
-int sell_highest_value_upgrade(sd_pilot *pilot, char *sold);
 int har_price(int har_id);
 
 #endif // LAB_MENU_CUSTOMIZE_H
