@@ -255,6 +255,10 @@ void arena_screengrab_winner(scene *sc) {
 
 static void arena_end(scene *sc) {
     game_state *gs = sc->gs;
+    if(is_rec_playback(gs)) {
+        game_state_rec_finished(gs);
+        return;
+    }
     arena_local *local = scene_get_userdata(sc);
     const scene *scene = game_state_get_scene(gs);
     fight_stats *fight_stats = &gs->fight_stats;
@@ -318,9 +322,7 @@ static void arena_end(scene *sc) {
     }
 
     // Switch scene
-    if(is_rec_playback(gs)) {
-        game_state_rec_finished(gs);
-    } else if(is_singleplayer(gs) || is_tournament(gs) || is_demoplay(gs)) {
+    if(is_singleplayer(gs) || is_tournament(gs) || is_demoplay(gs)) {
         game_player *p1 = game_state_get_player(gs, 0);
         game_player *p2 = game_state_get_player(gs, 1);
         har *p1_har = object_get_userdata(game_state_find_object(gs, game_player_get_har_obj_id(p1)));
@@ -1811,7 +1813,7 @@ int arena_create(scene *scene) {
         // Declare some vars
         game_player *player = game_state_get_player(scene->gs, i);
 
-        if(i == 0 && player->chr) {
+        if(i == 0 && is_tournament(scene->gs)) {
             // we are in tournament mode
             local->rounds = 1;
             local->tournament = true;
