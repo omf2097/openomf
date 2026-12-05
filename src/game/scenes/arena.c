@@ -1249,6 +1249,25 @@ static void arena_palette_transform(scene *scene) {
     vga_state_enable_palette_transform(arena_crossfade_transform, scene);
 }
 
+static void write_rec_har_assert(game_state *gs, uint8_t har_id, rec_har_attr attr, int16_t value) {
+    sd_rec_move move;
+    memset(&move, 0, sizeof(move));
+    move.tick = gs->tick;
+    move.player_id = har_id;
+    char *extra_data = sd_rec_set_lookup_id(&move, 10);
+
+    rec_assertion assertion = {
+        .op = OP_EQ,
+        .operand1 = {.is_literal = false, .value.attr = {.har_id = har_id, .attribute = attr}},
+        .operand2 = {.is_literal = true,  .value.literal = value                             },
+    };
+    if(encode_assertion(&assertion, (uint8_t *)extra_data)) {
+        sd_rec_insert_action(gs->rec, vector_size(&gs->rec->moves), &move);
+    } else {
+        sd_rec_move_free(&move);
+    }
+}
+
 void arena_dynamic_tick(scene *scene, int paused) {
     arena_local *local = scene_get_userdata(scene);
     game_state *gs = scene->gs;
@@ -1386,6 +1405,17 @@ void arena_dynamic_tick(scene *scene, int paused) {
                     player_init_spawned(scrap);
                     game_state_add_object(gs, scrap, RENDER_LAYER_TOP, 0, 0);
                 }
+            }
+        }
+
+        // Optionally assert all state for debugging
+        if(gs->rec && gs->init_flags->rec_asserts && !is_rec_playback(gs) && !is_netplay(gs)) {
+            for(int i = 0; i < 2; i++) {
+                write_rec_har_assert(gs, i, ATTR_X_POS, object_px(obj_har[i]));
+                write_rec_har_assert(gs, i, ATTR_Y_POS, object_py(obj_har[i]));
+                write_rec_har_assert(gs, i, ATTR_HEALTH, hars[i]->health);
+                write_rec_har_assert(gs, i, ATTR_STAMINA, fixedpt_toint(hars[i]->endurance));
+                write_rec_har_assert(gs, i, ATTR_DIRECTION, object_get_direction(obj_har[i]));
             }
         }
     } // if(!paused)
