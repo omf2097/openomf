@@ -338,6 +338,13 @@ int game_state_create(game_state *gs, const engine_init_flags *init_flags) {
             sd_pilot_set_player_color(gs->players[i]->pilot, TERTIARY, gs->rec->pilots[i].info.color_3);
         }
 
+        // Adjust difficulty for tournament
+        int difficulty = gs->players[0]->pilot->difficulty;
+        if(gs->rec->game_mode == REC_GAMEMODE_TOURNAMENT) {
+            difficulty = (difficulty == 0) ? 2 : clamp(difficulty + 3, 4, 6);
+        }
+        chr_score_set_difficulty(game_player_get_score(gs->players[0]), difficulty);
+
         gs->match_settings.throw_range = gs->rec->throw_range;
         gs->match_settings.hit_pause = gs->rec->hit_pause;
         gs->match_settings.block_damage = gs->rec->block_damage;
@@ -1498,7 +1505,8 @@ bool is_singleplayer(const game_state *gs) {
 }
 
 bool is_tournament(const game_state *gs) {
-    return game_state_get_player(gs, 0)->chr != NULL;
+    return (game_state_get_player(gs, 0)->chr != NULL) ||
+           (is_rec_playback(gs) && gs->rec->game_mode == REC_GAMEMODE_TOURNAMENT);
 }
 
 bool is_spectator(const game_state *gs) {
