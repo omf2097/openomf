@@ -75,27 +75,6 @@ void purchase_random_har(sd_pilot *pilot) {
               pilot->money);
 }
 
-void purchase_random_har_upgrades(sd_pilot *pilot) {
-    enum HAR_UPGRADE possible_upgrades[N_UPGRADES];
-    size_t n;
-    do {
-        n = 0;
-        for(enum HAR_UPGRADE u = ARM_POWER; u < N_UPGRADES; ++u) {
-            if(har_can_upgrade(pilot, u) && pilot->money >= upgrade_price(pilot, u)) {
-                possible_upgrades[n] = u;
-                ++n;
-            }
-        }
-        if(n == 0) {
-            break;
-        }
-        enum HAR_UPGRADE chosen_upgrade = possible_upgrades[rand_int(n)];
-        upgrade_har(pilot, chosen_upgrade);
-        log_debug("Pilot %s bought upgrade %u and has %" PRIi32 " money left", str_c(&pilot->name),
-                  (unsigned)chosen_upgrade, pilot->money);
-    } while(n > 0);
-}
-
 int32_t upgrade_price(sd_pilot *pilot, enum HAR_UPGRADE upgrade) {
     int32_t price = har_upgrade_price[pilot->har_id];
     switch(upgrade) {
@@ -253,36 +232,100 @@ int sell_highest_value_upgrade(sd_pilot *pilot, char *sold) {
     switch(max_idx) {
         case 0:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM POWER", pilot->arm_power + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM POWER", pilot->arm_power + 1);
+            }
             pilot->arm_power--;
             break;
         case 1:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM SPEED", pilot->arm_speed + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARM SPEED", pilot->arm_speed + 1);
+            }
             pilot->arm_speed--;
             break;
         case 2:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG POWER", pilot->leg_power + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG POWER", pilot->leg_power + 1);
+            }
             pilot->leg_power--;
             break;
         case 3:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG SPEED", pilot->leg_speed + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d LEG SPEED", pilot->leg_speed + 1);
+            }
             pilot->leg_speed--;
             break;
         case 4:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d STUN RES.", pilot->stun_resistance + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d STUN RES.", pilot->stun_resistance + 1);
+            }
             pilot->stun_resistance--;
             break;
         case 5:
             pilot->money += (prices[max_idx] * 70) / 100;
-            snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARMOR PLATE", pilot->armor + 1);
+            if(sold != NULL) {
+                snprintf(sold, SOLD_BUF_SIZE, "LEVEL %d ARMOR PLATE", pilot->armor + 1);
+            }
             pilot->armor--;
             break;
         default:
             return 0;
     }
     return 1;
+}
+
+void enemy_handle_money(sd_pilot *pilot) {
+    int32_t arm_speed_cost = upgrade_price(pilot, ARM_SPEED);
+    int32_t leg_speed_cost = upgrade_price(pilot, LEG_SPEED);
+    int32_t arm_power_cost = upgrade_price(pilot, ARM_POWER);
+    int32_t leg_power_cost = upgrade_price(pilot, LEG_POWER);
+    int32_t armor_cost = upgrade_price(pilot, ARMOR);
+    int32_t stun_res_cost = upgrade_price(pilot, STUN_RES);
+
+    if(har_can_upgrade(pilot, ARM_SPEED) && rand_int(6) == 0 && arm_speed_cost < pilot->money) {
+        pilot->arm_speed++;
+        pilot->money -= arm_speed_cost;
+    }
+    if(har_can_upgrade(pilot, LEG_SPEED) && rand_int(6) == 0 && leg_speed_cost < pilot->money) {
+        pilot->leg_speed++;
+        pilot->money -= leg_speed_cost;
+    }
+    if(har_can_upgrade(pilot, ARM_POWER) && rand_int(6) == 0 && arm_power_cost < pilot->money) {
+        pilot->arm_power++;
+        pilot->money -= arm_power_cost;
+    }
+    if(har_can_upgrade(pilot, LEG_POWER) && rand_int(6) == 0 && leg_power_cost < pilot->money) {
+        pilot->leg_power++;
+        pilot->money -= leg_power_cost;
+    }
+    if(har_can_upgrade(pilot, ARMOR) && rand_int(10) == 0 && armor_cost < pilot->money) {
+        pilot->armor++;
+        pilot->money -= armor_cost;
+    }
+    if(har_can_upgrade(pilot, STUN_RES) && rand_int(8) == 0 && stun_res_cost < pilot->money) {
+        pilot->stun_resistance++;
+        pilot->money -= stun_res_cost;
+    }
+
+    if(pilot->power < 25 && rand_int(3) == 0 && training_prices[pilot->power] < pilot->money) {
+        pilot->power++;
+        pilot->money -= training_prices[pilot->power];
+    }
+    if(pilot->agility < 25 && rand_int(3) == 0 && training_prices[pilot->agility] < pilot->money) {
+        pilot->agility++;
+        pilot->money -= training_prices[pilot->agility];
+    }
+    if(pilot->endurance_level < 25 && rand_int(3) == 0 && training_prices[pilot->endurance_level] < pilot->money) {
+        pilot->endurance_level++;
+        pilot->money -= training_prices[pilot->endurance_level];
+    }
+
+    // Sell highest-value HAR part if in debt
+    if(pilot->money < 0) {
+        sell_highest_value_upgrade(pilot, NULL);
+    }
 }

@@ -38,9 +38,9 @@ int calculate_repair_cost(const sd_pilot *pilot, int damage);
 int calculate_winnings(sd_pilot *winner, sd_pilot *loser, float winnings_multiplier);
 bool har_can_upgrade(sd_pilot *pilot, enum HAR_UPGRADE upgrade);
 void purchase_random_har(sd_pilot *pilot);
-void purchase_random_har_upgrades(sd_pilot *pilot);
 void upgrade_har(sd_pilot *pilot, enum HAR_UPGRADE);
 int32_t upgrade_price(sd_pilot *pilot, enum HAR_UPGRADE);
 int sell_highest_value_upgrade(sd_pilot *pilot, char *sold);
+void enemy_handle_money(sd_pilot *pilot);
 
 #endif // HAR_ECONOMY_H
