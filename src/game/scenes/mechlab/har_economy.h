@@ -24,9 +24,9 @@ static const uint8_t max_armor[11] = {5, 7, 7, 8, 6, 8, 6, 9, 6, 6, 7};
 static const int32_t har_prices[11] = {20000, 36000, 26000, 28000, 29000, 32000, 25000, 30000, 24000, 22000, 75000};
 static const int32_t har_upgrade_price[11] = {380, 400, 350, 400, 500, 330, 420, 370, 450, 360, 700};
 static const int32_t upgrade_level_multiplier[10] = {0, 1, 3, 7, 12, 18, 30, 50, 75, 120};
-static const int32_t training_prices[] = {50,    80,    120,   180,   240,   300,    450,    600,
-                                          800,   1100,  1500,  2500,  4000,  7000,   10000,  14000,
-                                          20000, 28000, 40000, 55000, 75000, 100000, 140000, 200000};
+static const int32_t training_prices[] = {50,    80,    120,   180,    240,    300,    450,   600,   800,
+                                          1100,  1500,  2500,  4000,   7000,   10000,  14000, 20000, 28000,
+                                          40000, 55000, 75000, 100000, 140000, 200000, 300000};
 
 static const int32_t arm_leg_multiplier = 2;
 static const int32_t stun_res_multiplier = 3;
