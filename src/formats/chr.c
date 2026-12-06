@@ -53,14 +53,12 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     chr->pilot.enemies_ex_unranked = ranked;
     chr->pilot.rank = ranked + 1;
 
-    float extra_value = (pilot_total_value - trn->assumed_initial_value) / 320;
-    int32_t extra = extra_value / 0.6f;
-    if(extra > 1500) {
-        extra = 1500;
-    } else if(extra < 0) {
-        extra = 0;
-    }
-    chr->pilot.trn_rank_money = (ranked + 10) * 0.5 + (extra / 15);
+    // Scale the tournament enemies depending on how rich or poor the pilot is
+    // compared to trn->assumed_initial_value.
+    int32_t pilot_surplus = (pilot_total_value - trn->assumed_initial_value) / 320;
+    int32_t sim_rounds = clamp((pilot_surplus * 5) / 3, 0, 1500);
+
+    chr->pilot.trn_rank_money = (ranked + 10) * 0.5 + (sim_rounds / 15);
     for(int i = 0; i < 60; i++) {
         for(uint32_t j = 0; j < trn->enemy_count; j++) {
             enemy_handle_money(&chr->enemies[j]->pilot);
