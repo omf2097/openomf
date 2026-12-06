@@ -259,6 +259,11 @@ static void arena_end(scene *sc) {
         game_state_rec_finished(gs);
         return;
     }
+    if(gs->match_settings.sim) {
+        game_state_get_player(gs, 1)->pilot = NULL;
+        game_state_set_next(gs, SCENE_MECHLAB);
+        return;
+    }
     arena_local *local = scene_get_userdata(sc);
     const scene *scene = game_state_get_scene(gs);
     fight_stats *fight_stats = &gs->fight_stats;
@@ -276,7 +281,7 @@ static void arena_end(scene *sc) {
     // if tournament player won
     if(is_tournament(gs) && local->winner == 0) {
         // secret players have no rank, and don't increase your own ranking
-        if(!gs->match_settings.sim && player_loser->pilot->rank > 0) {
+        if(player_loser->pilot->rank > 0) {
             player_winner->pilot->rank--;
             if(player_winner->pilot->rank < 1) {
                 player_winner->pilot->rank = 1;
@@ -296,8 +301,7 @@ static void arena_end(scene *sc) {
     // if tournament player lost
     else if(is_tournament(gs) && local->winner == 1) {
         // secret players have no rank, and don't decrease your own ranking
-        if(player_loser->pilot->rank <= player_loser->pilot->enemies_ex_unranked && !gs->match_settings.sim &&
-           player_winner->pilot->rank > 0) {
+        if(player_loser->pilot->rank <= player_loser->pilot->enemies_ex_unranked && player_winner->pilot->rank > 0) {
             player_loser->pilot->rank++;
             if(player_loser->pilot->rank > player_loser->chr->pilot.enemies_ex_unranked + 1) {
                 player_loser->pilot->rank = player_loser->chr->pilot.enemies_ex_unranked + 1;
@@ -315,11 +319,9 @@ static void arena_end(scene *sc) {
             calculate_repair_cost(player_loser->pilot, loser_har->health_max - loser_har->health);
     }
 
-    if(!gs->match_settings.sim) {
-        game_player_get_score(player_winner)->wins++;
-        player_winner->pilot->wins++;
-        player_loser->pilot->losses++;
-    }
+    game_player_get_score(player_winner)->wins++;
+    player_winner->pilot->wins++;
+    player_loser->pilot->losses++;
 
     // Switch scene
     if(is_singleplayer(gs) || is_tournament(gs) || is_demoplay(gs)) {
@@ -339,9 +341,7 @@ static void arena_end(scene *sc) {
         fight_stats->profit = fight_stats->bonuses + fight_stats->winnings - fight_stats->repair_cost;
         bool warning_given = p1->pilot->money < 0;
 
-        if(!gs->match_settings.sim) {
-            p1->pilot->money += fight_stats->profit;
-        }
+        p1->pilot->money += fight_stats->profit;
         if(fight_stats->hits_landed[0] != 0) {
             fight_stats->average_damage[0] =
                 (float)(p2_har->health_max - p2_har->health) / (float)fight_stats->hits_landed[0];
@@ -387,9 +387,6 @@ static void arena_end(scene *sc) {
         }
         if(is_demoplay(gs)) {
             game_state_set_next(gs, SCENE_VS);
-        } else if(gs->match_settings.sim) {
-            p2->pilot = NULL;
-            game_state_set_next(gs, SCENE_MECHLAB);
         } else {
             game_state_set_next(gs, SCENE_NEWSROOM);
         }
