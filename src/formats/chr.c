@@ -32,6 +32,13 @@ void sd_chr_create(sd_chr_file *chr) {
 }
 
 void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_pilot *pilot) {
+    vga_palette_init(&chr->pal);
+    strncpy_or_abort(chr->pilot.trn_name, trn->filename, sizeof(chr->pilot.trn_name));
+    str_set(&chr->pilot.trn_desc, &trn->locales[0]->title);
+    strncpy_or_abort(chr->pilot.trn_image, trn->pic_file, sizeof(chr->pilot.trn_image));
+    chr->photo = omf_calloc(1, sizeof(sd_sprite));
+    sd_sprite_copy(chr->photo, pilot->photo);
+
     int32_t pilot_total_value = calculate_trade_value(pilot) + pilot->money + (har_prices[0] * 85) / 100;
     int ranked = 0;
     for(uint32_t i = 0; i < trn->enemy_count; i++) {
@@ -48,7 +55,6 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
             chr->enemies[i]->trn_index = i;
         }
     }
-    vga_palette_init(&chr->pal);
     chr->pilot.enemies_inc_unranked = trn->enemy_count;
     chr->pilot.enemies_ex_unranked = ranked;
     chr->pilot.rank = ranked + 1;
@@ -58,7 +64,6 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     int32_t pilot_surplus = (pilot_total_value - trn->assumed_initial_value) / 320;
     int32_t sim_rounds = clamp((pilot_surplus * 5) / 3, 0, 1500);
 
-    chr->pilot.trn_rank_money = (ranked + 10) * 0.5 + (sim_rounds / 15);
     for(int i = 0; i < 60; i++) {
         for(uint32_t j = 0; j < trn->enemy_count; j++) {
             enemy_handle_money(&chr->enemies[j]->pilot);
@@ -68,11 +73,7 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
         chr->enemies[i]->pilot.money = clamp(chr->enemies[i]->pilot.money, 0, 10000);
     }
 
-    strncpy_or_abort(chr->pilot.trn_name, trn->filename, sizeof(chr->pilot.trn_name));
-    str_set(&chr->pilot.trn_desc, &trn->locales[0]->title);
-    strncpy_or_abort(chr->pilot.trn_image, trn->pic_file, sizeof(chr->pilot.trn_image));
-    chr->photo = omf_calloc(1, sizeof(sd_sprite));
-    sd_sprite_copy(chr->photo, pilot->photo);
+    chr->pilot.trn_rank_money = (ranked + 10) * 0.5 + (sim_rounds / 15);
 }
 
 int sd_chr_load(sd_chr_file *chr, const path *filename) {
