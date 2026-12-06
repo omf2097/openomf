@@ -278,45 +278,40 @@ static void arena_end(scene *sc) {
     fight_stats->hp = winner_har->health;
     fight_stats->max_hp = winner_har->health_max;
 
-    // if tournament player won
-    if(is_tournament(gs) && local->winner == 0) {
-        // secret players have no rank, and don't increase your own ranking
-        if(player_loser->pilot->rank > 0) {
-            player_winner->pilot->rank--;
-            if(player_winner->pilot->rank < 1) {
-                player_winner->pilot->rank = 1;
-            }
-            for(int i = 0; i < player_winner->chr->pilot.enemies_inc_unranked; i++) {
-                if(player_winner->chr->enemies[i]->pilot.rank == player_winner->pilot->rank) {
-                    player_winner->chr->enemies[i]->pilot.rank += 1;
-                    break;
+    if(is_tournament(gs)) {
+        game_player *p1 = game_state_get_player(gs, 0);
+        if(p1->chr->pilot.rank > 2) {
+            simulate_enemy_competition(p1->chr, true);
+            reset_enemy_ranks(p1->chr);
+        }
+        // if tournament player won
+        if(local->winner == 0) {
+            // secret players have no rank, and don't increase your own ranking
+            if(player_loser->pilot->rank > 0) {
+                player_winner->pilot->rank--;
+                if(player_winner->pilot->rank < 1) {
+                    player_winner->pilot->rank = 1;
                 }
             }
-        }
-        fight_stats->repair_cost =
-            calculate_repair_cost(player_winner->pilot, winner_har->health_max - winner_har->health);
-        fight_stats->winnings =
-            calculate_winnings(player_winner->pilot, player_loser->pilot, player_winner->chr->winnings_multiplier);
-    }
-    // if tournament player lost
-    else if(is_tournament(gs) && local->winner == 1) {
-        // secret players have no rank, and don't decrease your own ranking
-        if(player_loser->pilot->rank <= player_loser->pilot->enemies_ex_unranked && player_winner->pilot->rank > 0) {
-            player_loser->pilot->rank++;
-            if(player_loser->pilot->rank > player_loser->chr->pilot.enemies_ex_unranked + 1) {
-                player_loser->pilot->rank = player_loser->chr->pilot.enemies_ex_unranked + 1;
-            }
-            for(int i = 0; i < player_loser->chr->pilot.enemies_inc_unranked; i++) {
-                if(player_loser->chr->enemies[i]->pilot.rank == player_loser->pilot->rank) {
-                    player_loser->chr->enemies[i]->pilot.rank -= 1;
-                    break;
+            fight_stats->repair_cost =
+                calculate_repair_cost(player_winner->pilot, winner_har->health_max - winner_har->health);
+            fight_stats->winnings =
+                calculate_winnings(player_winner->pilot, player_loser->pilot, player_winner->chr->winnings_multiplier);
+        } else { // if tournament player lost
+            // secret players have no rank, and don't decrease your own ranking
+            if(player_loser->pilot->rank <= player_loser->pilot->enemies_ex_unranked &&
+               player_winner->pilot->rank > 0) {
+                player_loser->pilot->rank++;
+                if(player_loser->pilot->rank > player_loser->chr->pilot.enemies_ex_unranked + 1) {
+                    player_loser->pilot->rank = player_loser->chr->pilot.enemies_ex_unranked + 1;
                 }
             }
+            object *loser = game_state_find_object(scene->gs, game_player_get_har_obj_id(player_loser));
+            har *loser_har = object_get_userdata(loser);
+            fight_stats->repair_cost =
+                calculate_repair_cost(player_loser->pilot, loser_har->health_max - loser_har->health);
         }
-        object *loser = game_state_find_object(scene->gs, game_player_get_har_obj_id(player_loser));
-        har *loser_har = object_get_userdata(loser);
-        fight_stats->repair_cost =
-            calculate_repair_cost(player_loser->pilot, loser_har->health_max - loser_har->health);
+        reset_enemy_ranks(p1->chr);
     }
 
     game_player_get_score(player_winner)->wins++;
