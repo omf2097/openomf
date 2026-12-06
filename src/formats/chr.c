@@ -39,7 +39,7 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     chr->photo = omf_calloc(1, sizeof(sd_sprite));
     sd_sprite_copy(chr->photo, pilot->photo);
 
-    int32_t pilot_total_value = calculate_trade_value(pilot) + pilot->money + (har_prices[0] * 85) / 100;
+    int32_t pilot_total_value = calculate_upgrades_value(pilot) + pilot->money;
     int ranked = 0;
     for(uint32_t i = 0; i < trn->enemy_count; i++) {
         chr->enemies[i] = omf_calloc(1, sizeof(sd_chr_enemy));
@@ -64,6 +64,10 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     int32_t pilot_surplus = (pilot_total_value - trn->assumed_initial_value) / 320;
     int32_t sim_rounds = clamp((pilot_surplus * 5) / 3, 0, 1500);
 
+    for(int i = 0; i < sim_rounds; i++) {
+        simulate_enemy_competition(chr, false);
+        reset_enemy_ranks(chr);
+    }
     for(int i = 0; i < 60; i++) {
         for(uint32_t j = 0; j < trn->enemy_count; j++) {
             enemy_handle_money(&chr->enemies[j]->pilot);
@@ -345,4 +349,81 @@ const sd_chr_enemy *sd_chr_get_enemy(const sd_chr_file *chr, int enemy_num) {
         return NULL;
     }
     return chr->enemies[enemy_num];
+}
+
+static int32_t enemy_strength_rating(const sd_pilot *pilot) {
+    return pilot->power * 2 + pilot->endurance_level * 2 + pilot->agility * 2 + pilot->arm_speed * 8 +
+           pilot->leg_speed * 8 + pilot->arm_power * 8 + pilot->leg_power * 8 + pilot->armor * 14 +
+           pilot->stun_resistance * 10 + pilot->winnings / 50;
+}
+
+void simulate_enemy_competition(sd_chr_file *chr, bool init) {
+    int ranked_count = chr->pilot.enemies_ex_unranked;
+    bool excluded[MAX_TRN_ENEMIES] = {false};
+
+    // Exclude the opponent the player is about to fight next
+    for(int i = 0; i < ranked_count; i++) {
+        excluded[i] = false;
+        if(init && i == chr->pilot.rank - 2) {
+            log_debug("Rank excluded %d from background fights", i);
+            excluded[chr->pilot.rank - 2] = true;
+        }
+    }
+
+    // Iterate non-secret pilots from lowest rank to highest
+    for(int i = ranked_count - 1; i > 0; i--) {
+        sd_chr_enemy *enemy_a = chr->enemies[i];
+        sd_chr_enemy *enemy_b = chr->enemies[i - 1];
+        if(rand_int(100) < 65) {
+            log_debug("Fight happens between idx %d and %d", i, i - 1);
+            if(enemy_a->pilot.movement && !excluded[i] && !excluded[i - 1]) {
+                excluded[i] = true;
+                excluded[i - 1] = true;
+                int32_t a_rand = enemy_strength_rating(&enemy_a->pilot);
+                int32_t b_rand = enemy_strength_rating(&enemy_b->pilot);
+                int16_t a_chance = (a_rand * 17) / 10 + rand_int(max2(1, (a_rand * 3) / 2));
+                int16_t b_chance = (b_rand * 12) / 10 + rand_int(max2(1, (b_rand * 13) / 10));
+                if((b_chance < a_chance || rand_int(10) == 0) && enemy_b->pilot.movement) {
+                    log_debug("Lower ranked %s won %s", str_c(&enemy_a->pilot.name), str_c(&enemy_b->pilot.name));
+                    int32_t loser_strength = enemy_strength_rating(&enemy_b->pilot);
+                    float purse = (loser_strength * 6 + enemy_b->pilot.winnings) * sqrtf(chr->winnings_multiplier);
+                    enemy_a->pilot.money += (purse * 3) / 5;
+                    enemy_b->pilot.money -= (loser_strength * 3) / 5;
+                    enemy_a->pilot.wins++;
+                    enemy_b->pilot.losses++;
+
+                    chr->enemies[i] = enemy_b;
+                    chr->enemies[i - 1] = enemy_a;
+                    enemy_a = chr->enemies[i];
+                    enemy_b = chr->enemies[i - 1];
+                } else {
+                    log_debug("Higher ranked %s defended against %s", str_c(&enemy_b->pilot.name),
+                              str_c(&enemy_a->pilot.name));
+                    int32_t loser_strength = enemy_strength_rating(&enemy_a->pilot);
+                    float purse = loser_strength * 6 + enemy_a->pilot.winnings;
+                    enemy_b->pilot.money += purse * 6;
+                    enemy_a->pilot.money -= loser_strength * 6;
+                    enemy_b->pilot.wins++;
+                    enemy_a->pilot.losses++;
+                }
+                // Both opponents spend money or sell parts
+                enemy_handle_money(&enemy_a->pilot);
+                enemy_handle_money(&enemy_b->pilot);
+            }
+            // This is just faithful to the original
+            if(!enemy_b->pilot.movement && !excluded[i - 1] && rand_int(5) == 0) {
+                enemy_b->pilot.losses++;
+            }
+        }
+    }
+}
+
+void reset_enemy_ranks(sd_chr_file *chr) {
+    int rank = 1;
+    for(int i = 0; i < chr->pilot.enemies_ex_unranked; i++, rank++) {
+        if(rank == chr->pilot.rank) {
+            rank++;
+        }
+        chr->enemies[i]->pilot.rank = rank;
+    }
 }

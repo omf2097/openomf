@@ -136,4 +136,17 @@ void sd_chr_append_unsanitized_filename(str *dst, const char *pilot_name);
  */
 const sd_chr_enemy *sd_chr_get_enemy(const sd_chr_file *chr, int enemy_num);
 
+/** @brief Simulate fights in the tournament.
+ *
+ * @param chr CHR struct pointer.
+ * @param after_match Keep next opponent in their current rank
+ */
+void simulate_enemy_competition(sd_chr_file *chr, bool after_match);
+
+/** @brief Reset enemies array ranks to match their order.
+ *
+ * @param chr CHR struct pointer.
+ */
+void reset_enemy_ranks(sd_chr_file *chr);
+
 #endif // SD_CHR_H
