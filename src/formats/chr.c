@@ -416,6 +416,11 @@ void simulate_enemy_competition(sd_chr_file *chr, bool init) {
             }
         }
     }
+    // Universal basic income (+800) and shopping for non-secret pilots
+    for(int i = 0; i < ranked_count; i++) {
+        chr->enemies[i]->pilot.money += 800;
+        enemy_handle_money(&chr->enemies[i]->pilot);
+    }
 }
 
 void reset_enemy_ranks(sd_chr_file *chr) {
