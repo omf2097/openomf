@@ -1694,7 +1694,7 @@ void arena_clone_free(scene *scene) {
 }
 
 void arena_activate_secret(scene *scene) {
-    if(!is_singleplayer(scene->gs)) {
+    if(!is_singleplayer(scene->gs) || is_tournament(scene->gs)) {
         return;
     }
 
