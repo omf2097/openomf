@@ -1,4 +1,5 @@
 #include "common.h"
+#include "formats/chr.h"
 #include "formats/error.h"
 #include "formats/tournament.h"
 #include "utils/allocator.h"
@@ -60,8 +61,41 @@ void test_sd_trn_free(void) {
     sd_tournament_free(&trn);
 }
 
+void test_reset_enemy_ranks_preserves_order(void) {
+    sd_chr_file chr;
+    sd_chr_create(&chr);
+
+    chr.pilot.enemies_ex_unranked = 3;
+    chr.pilot.enemies_inc_unranked = 3;
+    chr.pilot.rank = 3; // Player starts at rank 3
+
+    for(int i = 0; i < 3; i++) {
+        chr.enemies[i] = omf_calloc(1, sizeof(sd_chr_enemy));
+        sd_pilot_create(&chr.enemies[i]->pilot);
+        chr.enemies[i]->trn_index = i;
+    }
+
+    // Initial ranks: [1, 2, 4] (skipping player rank 3)
+    reset_enemy_ranks(&chr);
+    CU_ASSERT(chr.enemies[0]->pilot.rank == 1);
+    CU_ASSERT(chr.enemies[1]->pilot.rank == 2);
+    CU_ASSERT(chr.enemies[2]->pilot.rank == 4);
+
+    // Player beats rank 2 and moves up to rank 2
+    chr.pilot.rank = 2;
+    reset_enemy_ranks(&chr);
+
+    // New ranks: [1, 3, 4] (skipping player rank 2)
+    CU_ASSERT(chr.enemies[0]->pilot.rank == 1);
+    CU_ASSERT(chr.enemies[1]->pilot.rank == 3);
+    CU_ASSERT(chr.enemies[2]->pilot.rank == 4);
+
+    sd_chr_free(&chr);
+}
+
 void trn_test_suite(CU_pSuite suite) {
     ADD_TEST("test of sd_trn_create", test_sd_trn_create);
     ADD_TEST("test roundtripping", test_sd_trn_roundtripping);
     ADD_TEST("test of sd_trn_free", test_sd_trn_free);
+    ADD_TEST("test of reset_enemy_ranks", test_reset_enemy_ranks_preserves_order);
 }
