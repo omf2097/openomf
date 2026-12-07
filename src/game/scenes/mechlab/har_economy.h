@@ -35,6 +35,7 @@ static const int32_t armor_multiplier = 5;
 uint16_t calculate_available_trades(const sd_pilot *pilot);
 int calculate_trade_value(const sd_pilot *pilot);
 int calculate_repair_cost(const sd_pilot *pilot, int damage);
+int calculate_upgrades_value(const sd_pilot *pilot);
 int calculate_winnings(sd_pilot *winner, sd_pilot *loser, float winnings_multiplier);
 bool har_can_upgrade(sd_pilot *pilot, enum HAR_UPGRADE upgrade);
 void purchase_random_har(sd_pilot *pilot);

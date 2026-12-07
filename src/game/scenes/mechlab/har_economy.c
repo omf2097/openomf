@@ -132,8 +132,8 @@ void upgrade_har(sd_pilot *pilot, enum HAR_UPGRADE upgrade) {
     }
 }
 
-int calculate_trade_value(const sd_pilot *pilot) {
-    int value = har_prices[pilot->har_id];
+int calculate_upgrades_value(const sd_pilot *pilot) {
+    int value = 0;
     for(int i = 1; i <= pilot->arm_power; i++) {
         value += har_upgrade_price[pilot->har_id] * upgrade_level_multiplier[i] * arm_leg_multiplier;
     }
@@ -161,8 +161,12 @@ int calculate_trade_value(const sd_pilot *pilot) {
     return (value * 85) / 100;
 }
 
+int calculate_trade_value(const sd_pilot *pilot) {
+    return (har_prices[pilot->har_id] * 85) / 100;
+}
+
 static void update_total_value(sd_pilot *pilot) {
-    pilot->total_value = calculate_trade_value(pilot);
+    pilot->total_value = calculate_trade_value(pilot) + calculate_upgrades_value(pilot);
 }
 
 static int rank_additions[] = {
