@@ -282,7 +282,6 @@ static void arena_end(scene *sc) {
         game_player *p1 = game_state_get_player(gs, 0);
         if(p1->chr->pilot.rank > 2) {
             simulate_enemy_competition(p1->chr, true);
-            reset_enemy_ranks(p1->chr);
         }
         // if tournament player won
         if(local->winner == 0) {

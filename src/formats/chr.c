@@ -361,24 +361,30 @@ void simulate_enemy_competition(sd_chr_file *chr, bool init) {
     int ranked_count = chr->pilot.enemies_ex_unranked;
     bool excluded[MAX_TRN_ENEMIES] = {false};
 
-    // Exclude the opponent the player is about to fight next
+    // Map rank -> enemy array index, collapsing the player's rank gap into 0..ranked_count-1
+    int order[MAX_TRN_ENEMIES];
     for(int i = 0; i < ranked_count; i++) {
-        excluded[i] = false;
-        if(init && i == chr->pilot.rank - 2) {
-            log_debug("Rank excluded %d from background fights", i);
-            excluded[chr->pilot.rank - 2] = true;
-        }
+        int r = chr->enemies[i]->pilot.rank;
+        order[r - (r > chr->pilot.rank ? 2 : 1)] = i;
+    }
+
+    // Exclude the opponent the player just fought (runs before player rank adjustment)
+    if(init && chr->pilot.rank >= 2 && chr->pilot.rank - 2 < ranked_count) {
+        int next_idx = order[chr->pilot.rank - 2];
+        log_debug("Excluded rank %d (idx %d) from background fights", chr->pilot.rank - 1, next_idx);
+        excluded[next_idx] = true;
     }
 
     // Iterate non-secret pilots from lowest rank to highest
     for(int i = ranked_count - 1; i > 0; i--) {
-        sd_chr_enemy *enemy_a = chr->enemies[i];
-        sd_chr_enemy *enemy_b = chr->enemies[i - 1];
+        int idx_a = order[i];
+        int idx_b = order[i - 1];
+        sd_chr_enemy *enemy_a = chr->enemies[idx_a];
+        sd_chr_enemy *enemy_b = chr->enemies[idx_b];
         if(rand_int(100) < 65) {
-            log_debug("Fight happens between idx %d and %d", i, i - 1);
-            if(enemy_a->pilot.movement && !excluded[i] && !excluded[i - 1]) {
-                excluded[i] = true;
-                excluded[i - 1] = true;
+            if(enemy_a->pilot.movement && !excluded[idx_a] && !excluded[idx_b]) {
+                excluded[idx_a] = true;
+                excluded[idx_b] = true;
                 int32_t a_rand = enemy_strength_rating(&enemy_a->pilot);
                 int32_t b_rand = enemy_strength_rating(&enemy_b->pilot);
                 int16_t a_chance = (a_rand * 17) / 10 + rand_int(max2(1, (a_rand * 3) / 2));
@@ -392,10 +398,11 @@ void simulate_enemy_competition(sd_chr_file *chr, bool init) {
                     enemy_a->pilot.wins++;
                     enemy_b->pilot.losses++;
 
-                    chr->enemies[i] = enemy_b;
-                    chr->enemies[i - 1] = enemy_a;
-                    enemy_a = chr->enemies[i];
-                    enemy_b = chr->enemies[i - 1];
+                    uint8_t tmp_rank = chr->enemies[idx_a]->pilot.rank;
+                    chr->enemies[idx_a]->pilot.rank = chr->enemies[idx_b]->pilot.rank;
+                    chr->enemies[idx_b]->pilot.rank = tmp_rank;
+                    order[i] = idx_b;
+                    order[i - 1] = idx_a;
                 } else {
                     log_debug("Higher ranked %s defended against %s", str_c(&enemy_b->pilot.name),
                               str_c(&enemy_a->pilot.name));
@@ -411,24 +418,46 @@ void simulate_enemy_competition(sd_chr_file *chr, bool init) {
                 enemy_handle_money(&enemy_b->pilot);
             }
             // This is just faithful to the original
-            if(!enemy_b->pilot.movement && !excluded[i - 1] && rand_int(5) == 0) {
+            if(!enemy_b->pilot.movement && !excluded[idx_b] && rand_int(5) == 0) {
                 enemy_b->pilot.losses++;
             }
         }
     }
+
     // Universal basic income (+800) and shopping for non-secret pilots
-    for(int i = 0; i < ranked_count; i++) {
+    for(int i = 0; i < chr->pilot.enemies_ex_unranked; i++) {
         chr->enemies[i]->pilot.money += 800;
         enemy_handle_money(&chr->enemies[i]->pilot);
     }
 }
 
 void reset_enemy_ranks(sd_chr_file *chr) {
+    int ranked_indices[MAX_CHR_ENEMIES];
+    int count = 0;
+
+    // Collect all non-secret enemies
+    for(int i = 0; i < chr->pilot.enemies_ex_unranked; i++) {
+        ranked_indices[count++] = i;
+    }
+
+    // Sort collected array indices by their current pilot.rank (insertion sort preserves ties)
+    for(int i = 1; i < count; i++) {
+        int key_idx = ranked_indices[i];
+        int key_rank = chr->enemies[key_idx]->pilot.rank;
+        int j = i - 1;
+        while(j >= 0 && chr->enemies[ranked_indices[j]]->pilot.rank > key_rank) {
+            ranked_indices[j + 1] = ranked_indices[j];
+            j--;
+        }
+        ranked_indices[j + 1] = key_idx;
+    }
+
+    // Reassign contiguous ranks skipping the player's current rank
     int rank = 1;
-    for(int i = 0; i < chr->pilot.enemies_ex_unranked; i++, rank++) {
+    for(int i = 0; i < count; i++, rank++) {
         if(rank == chr->pilot.rank) {
             rank++;
         }
-        chr->enemies[i]->pilot.rank = rank;
+        chr->enemies[ranked_indices[i]]->pilot.rank = rank;
     }
 }

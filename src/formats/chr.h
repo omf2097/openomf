@@ -143,7 +143,7 @@ const sd_chr_enemy *sd_chr_get_enemy(const sd_chr_file *chr, int enemy_num);
  */
 void simulate_enemy_competition(sd_chr_file *chr, bool after_match);
 
-/** @brief Reset enemies array ranks to match their order.
+/** @brief Reset enemies array ranks after player has moved in ranks.
  *
  * @param chr CHR struct pointer.
  */
