@@ -311,15 +311,15 @@ void enemy_handle_money(sd_pilot *pilot) {
         pilot->money -= stun_res_cost;
     }
 
-    if(pilot->power < 25 && rand_int(3) == 0 && training_prices[pilot->power] < pilot->money) {
+    if(pilot->power < 24 && rand_int(3) == 0 && training_prices[pilot->power] < pilot->money) {
         pilot->power++;
         pilot->money -= training_prices[pilot->power];
     }
-    if(pilot->agility < 25 && rand_int(3) == 0 && training_prices[pilot->agility] < pilot->money) {
+    if(pilot->agility < 24 && rand_int(3) == 0 && training_prices[pilot->agility] < pilot->money) {
         pilot->agility++;
         pilot->money -= training_prices[pilot->agility];
     }
-    if(pilot->endurance_level < 25 && rand_int(3) == 0 && training_prices[pilot->endurance_level] < pilot->money) {
+    if(pilot->endurance_level < 24 && rand_int(3) == 0 && training_prices[pilot->endurance_level] < pilot->money) {
         pilot->endurance_level++;
         pilot->money -= training_prices[pilot->endurance_level];
     }
