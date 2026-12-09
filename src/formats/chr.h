@@ -17,8 +17,9 @@
 #include "formats/tournament.h"
 #include "utils/str.h"
 
-#define MAX_CHR_ENEMIES 256           ///< Maximum amount of enemies for a CHR file.
-#define SD_CHR_CUTSCENE_TEXT_COUNT 10 ///< Number of cutscene dialog text pages.
+#define MAX_CHR_ENEMIES 256                 ///< Maximum amount of enemies for a CHR file.
+#define ENEMY_RANK_TO_IDX_SIZE(s) ((s) + 2) ///< Ranked enemies + unused player and 0 rank.
+#define SD_CHR_CUTSCENE_TEXT_COUNT 10       ///< Number of cutscene dialog text pages.
 
 /** @brief CHR enemy state entry
  *
@@ -43,6 +44,7 @@ typedef struct {
     sd_sprite *photo;                       ///< Pilot photo
     float winnings_multiplier;              ///< Tournament winnings multiplier
     sd_chr_enemy *enemies[MAX_CHR_ENEMIES]; ///< List of enemy states in current tournament
+    int *enemy_rank_to_index;               ///< Enemy rank to index in the enemies array
     char bk_name[14];                       ///< cutscene bk for end of tournament
     int tournament_id;                      ///< set to 4 for WORLD.BK cutscene quirks, also known as TOURNAMENT NUMBER
     str cutscene_text[SD_CHR_CUTSCENE_TEXT_COUNT]; ///< cutscene dialog text
