@@ -20,8 +20,6 @@
 #define TEX_UNIT_FBO2 2
 #define TEX_UNIT_REMAPS 3
 #define TEX_UNIT_PALETTE 4
-#define NATIVE_W 320
-#define NATIVE_H 200
 
 typedef struct gl3_context {
     SDL_Window *window;

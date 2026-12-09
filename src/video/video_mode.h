@@ -8,6 +8,9 @@
 
 #include <stdbool.h>
 
+#define NATIVE_W 320 ///< Native game resolution width
+#define NATIVE_H 200 ///< Native game resolution height
+
 /**
  * @brief Describes how the video output should be configured.
  */

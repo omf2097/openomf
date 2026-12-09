@@ -13,9 +13,6 @@
 #include "video/surface.h"
 #include "video/video_mode.h"
 
-#define NATIVE_W 320 ///< Native game resolution width
-#define NATIVE_H 200 ///< Native game resolution height
-
 /**
  * @brief Callback type for asynchronous screenshot capture
  * @param rect Screen rectangle that was captured
