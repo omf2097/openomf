@@ -20,16 +20,11 @@ static bool setup_context(void *userdata, const video_mode *mode) {
     return true;
 }
 
-static void get_context_state(void *userdata, video_mode *mode) {
-    *mode = (video_mode){.fb_scale = 1};
-}
-
 static bool reset_context_with(void *userdata, const video_mode *mode) {
     log_info("NULL renderer reset.");
     return true;
 }
-static void reset_context(void *userdata) {
-}
+
 static void close_context(void *userdata) {
     log_info("NULL renderer closed.");
 }
@@ -72,9 +67,7 @@ void null_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->destroy = renderer_destroy;
 
     gl3_renderer->setup_context = setup_context;
-    gl3_renderer->get_context_state = get_context_state;
     gl3_renderer->reset_context_with = reset_context_with;
-    gl3_renderer->reset_context = reset_context;
     gl3_renderer->close_context = close_context;
 
     gl3_renderer->draw_surface = draw_surface;

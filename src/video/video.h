@@ -67,17 +67,6 @@ bool video_init(const char *try_name, const video_mode *mode);
 bool video_reinit(const video_mode *mode);
 
 /**
- * @brief Reset the renderer context (e.g., after losing OpenGL context)
- */
-void video_reinit_renderer(void);
-
-/**
- * @brief Get current video state
- * @param mode Output for the current output configuration
- */
-void video_get_state(video_mode *mode);
-
-/**
  * @brief Move the rendering target position
  * @param x Horizontal offset
  * @param y Vertical offset

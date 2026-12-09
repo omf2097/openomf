@@ -199,7 +199,6 @@ void engine_run(const engine_init_flags *init_flags) {
     int static_wait = 0;
     while(run && game_state_is_running(gs)) {
         // Handle events
-        video_mode check_mode;
         while(SDL_PollEvent(&e)) {
             // Handle other events
             switch(e.type) {
@@ -272,10 +271,6 @@ void engine_run(const engine_init_flags *init_flags) {
                             enable_screen_updates = 1;
                             break;
                         case SDL_WINDOWEVENT_RESTORED:
-                            video_get_state(&check_mode);
-                            if(check_mode.fullscreen) {
-                                video_reinit_renderer();
-                            }
                             log_debug("RESTORED");
                             enable_screen_updates = 1;
                             break;

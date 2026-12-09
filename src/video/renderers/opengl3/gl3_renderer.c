@@ -215,11 +215,6 @@ error_0:
     return false;
 }
 
-static void get_context_state(void *userdata, video_mode *mode) {
-    const gl3_context *ctx = userdata;
-    *mode = ctx->mode;
-}
-
 static bool reset_context_with(void *userdata, const video_mode *mode) {
     gl3_context *ctx = userdata;
     const bool fb_scale_changed = ctx->mode.fb_scale != mode->fb_scale;
@@ -265,10 +260,6 @@ static bool reset_context_with(void *userdata, const video_mode *mode) {
 
     log_info("OpenGL3 renderer reset.");
     return success;
-}
-
-static void reset_context(void *userdata) {
-    return;
 }
 
 static void close_context(void *userdata) {
@@ -547,9 +538,7 @@ void gl3_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->destroy = renderer_destroy;
 
     gl3_renderer->setup_context = setup_context;
-    gl3_renderer->get_context_state = get_context_state;
     gl3_renderer->reset_context_with = reset_context_with;
-    gl3_renderer->reset_context = reset_context;
     gl3_renderer->close_context = close_context;
 
     gl3_renderer->draw_surface = draw_surface;

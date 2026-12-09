@@ -198,10 +198,6 @@ void video_draw_atlas(bool draw_atlas) {
     current_renderer.signal_draw_atlas(current_renderer.ctx, draw_atlas);
 }
 
-void video_reinit_renderer(void) {
-    current_renderer.reset_context(current_renderer.ctx);
-}
-
 bool video_reinit(const video_mode *mode) {
     return current_renderer.reset_context_with(current_renderer.ctx, mode);
 }
@@ -233,10 +229,6 @@ void video_close(void) {
 
 void video_move_target(int x, int y) {
     current_renderer.move_target(current_renderer.ctx, x, y);
-}
-
-void video_get_state(video_mode *mode) {
-    current_renderer.get_context_state(current_renderer.ctx, mode);
 }
 
 void video_schedule_screenshot(video_screenshot_signal callback) {
