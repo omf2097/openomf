@@ -116,7 +116,7 @@ static bool setup_context(void *userdata, const video_mode *mode) {
     ctx->last_tick = SDL_GetPerformanceCounter();
     set_framerate_limit(ctx, mode->framerate_limit);
 
-    if(!create_window(&ctx->window, mode->screen_w, mode->screen_h, mode->fullscreen)) {
+    if(!create_window(&ctx->window, mode)) {
         goto error_0;
     }
     if(!create_gl_context(&ctx->gl_context, ctx->window)) {
@@ -221,7 +221,7 @@ static bool reset_context_with(void *userdata, const video_mode *mode) {
     ctx->mode = *mode;
 
     set_framerate_limit(ctx, mode->framerate_limit);
-    bool success = resize_window(ctx->window, mode->screen_w, mode->screen_h, mode->fullscreen);
+    bool success = resize_window(ctx->window, mode);
     success = set_vsync(mode->vsync) && success;
 
     const int fb_w = NATIVE_W * mode->fb_scale;
@@ -334,9 +334,9 @@ static inline void video_set_blend_mode(gl3_context *ctx, object_array_blend_mod
 }
 
 // TODO: Use asynchronous capture + PBO here.
-static void capture_screenshot(void *userdata) {
-    gl3_context *ctx = userdata;
-    irect r = irect_create(0, 0, ctx->mode.screen_w, ctx->mode.screen_h);
+static void capture_screenshot(const void *userdata) {
+    const gl3_context *ctx = userdata;
+    const irect r = irect_create(0, 0, ctx->viewport_w, ctx->viewport_h);
     unsigned char *buffer = omf_malloc(r.w * r.h * 3);
     glReadPixels(r.x, r.y, r.w, r.h, GL_RGB, GL_UNSIGNED_BYTE, buffer);
     ctx->screenshot_cb(&r, buffer, true); // TODO: should preferably happen in a thread.
@@ -447,6 +447,7 @@ static inline void finish_onscreen(gl3_context *ctx) {
 
 static void render_finish(void *userdata) {
     gl3_context *ctx = userdata;
+    SDL_GL_GetDrawableSize(ctx->window, &ctx->viewport_w, &ctx->viewport_h);
     flush_palettes(ctx);
     flush_remaps(ctx);
     finish_offscreen(ctx);

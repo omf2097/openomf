@@ -31,6 +31,23 @@ static int start_timeout = 30;
 static int enable_screen_updates = 1;
 static int debug_palette_number = 0;
 
+static void toggle_fullscreen(void) {
+    video_mode mode = *video_get_mode();
+    mode.fullscreen = !mode.fullscreen;
+    if(video_reinit(&mode)) {
+        settings_get()->video.fullscreen = mode.fullscreen;
+    }
+}
+
+static bool is_fullscreen_hotkey(const SDL_KeyboardEvent *key) {
+    if(key->keysym.sym == SDLK_F11) {
+        return true;
+    }
+    const bool is_enter = key->keysym.sym == SDLK_RETURN || key->keysym.sym == SDLK_KP_ENTER;
+    const bool is_alt = key->keysym.mod & KMOD_ALT;
+    return is_enter && is_alt;
+}
+
 int engine_init(const engine_init_flags *init_flags) {
     const settings *setting = settings_get();
 
@@ -206,6 +223,12 @@ void engine_run(const engine_init_flags *init_flags) {
                     run = 0;
                     break;
                 case SDL_KEYDOWN:
+                    if(is_fullscreen_hotkey(&e.key)) {
+                        if(!e.key.repeat) {
+                            toggle_fullscreen();
+                        }
+                        continue; // Eat event so that ALT+ENTER does not show up as punch.
+                    }
                     if(e.key.keysym.sym == SDLK_F1) {
                         video_schedule_screenshot(save_screenshot);
                     }

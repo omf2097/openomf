@@ -68,12 +68,13 @@ static const field f_language[] = {
 
 const field f_video[] = {
     F_FIXEDSTRING(settings_video, renderer, ""),
-    F_INT(settings_video, screen_w, 640),
-    F_INT(settings_video, screen_h, 400),
+    F_INT(settings_video, display, 0),
+    F_INT(settings_video, screen_w, 0),
+    F_INT(settings_video, screen_h, 0),
     F_INT(settings_video, framerate_limit, 0),
     F_BOOL(settings_video, vsync, 0),
     F_INT(settings_video, aspect, 0),
-    F_BOOL(settings_video, fullscreen, 0),
+    F_BOOL(settings_video, fullscreen, 1),
     F_INT(settings_video, scaling, 0),
     F_INT(settings_video, scaling_mode, 0),
     F_BOOL(settings_video, instant_console, 0),

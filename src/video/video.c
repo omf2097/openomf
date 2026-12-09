@@ -47,6 +47,7 @@ static struct available_renderer {
 static int renderer_count = 0; ///< Number of available renderers
 
 static renderer current_renderer; ///< Currently active renderer
+static video_mode current_mode;   ///< Output configuration last given to the renderer
 
 static char const *const renderer_availability_names[] = {"Unavailable", "Healthy", "Only If Forced"};
 static_assert(N_ELEMENTS(renderer_availability_names) == RENDERER_AVAILABILITY_COUNT,
@@ -167,6 +168,7 @@ static bool video_find_renderer(const char *try_name) {
 
 video_mode video_mode_from_settings(const settings_video *v) {
     return (video_mode){
+        .display = v->display,
         .screen_w = v->screen_w,
         .screen_h = v->screen_h,
         .fullscreen = v->fullscreen,
@@ -186,6 +188,7 @@ bool video_init(const char *try_name, const video_mode *mode) {
     if(!current_renderer.setup_context(current_renderer.ctx, mode)) {
         goto exit_1;
     }
+    current_mode = *mode;
     return true;
 
 exit_1:
@@ -199,7 +202,12 @@ void video_draw_atlas(bool draw_atlas) {
 }
 
 bool video_reinit(const video_mode *mode) {
+    current_mode = *mode;
     return current_renderer.reset_context_with(current_renderer.ctx, mode);
+}
+
+const video_mode *video_get_mode(void) {
+    return &current_mode;
 }
 
 void video_signal_scene_change(void) {

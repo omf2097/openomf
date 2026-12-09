@@ -64,6 +64,12 @@ bool video_init(const char *try_name, const video_mode *mode);
 bool video_reinit(const video_mode *mode);
 
 /**
+ * @brief Get the output configuration currently in use
+ * @return Current output configuration
+ */
+const video_mode *video_get_mode(void);
+
+/**
  * @brief Move the rendering target position
  * @param x Horizontal offset
  * @param y Vertical offset
