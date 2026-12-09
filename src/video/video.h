@@ -87,7 +87,7 @@ void video_reinit_renderer(void);
  * @param aspect Output for aspect ratio mode (can be NULL)
  * @param fb_scale Output for framebuffer scale (can be NULL)
  */
-void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale);
+void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale, int *scaling_mode);
 
 /**
  * @brief Move the rendering target position

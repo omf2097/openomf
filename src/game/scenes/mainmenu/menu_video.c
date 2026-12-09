@@ -174,8 +174,10 @@ void menu_video_done(component *c, void *u) {
               local->old_video_settings.framerate_limit != v->framerate_limit ||
               local->old_video_settings.fb_scale != v->fb_scale ||
               local->old_video_settings.scaling_mode != v->scaling_mode) {
-        video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
-                     v->scaling_mode);
+        if(!video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
+                         v->scaling_mode)) {
+            video_get_state(NULL, NULL, NULL, NULL, NULL, NULL, &v->scaling_mode);
+        }
 
         menu_set_submenu(component_get_parent(c), menu_video_confirm_create(s, &local->old_video_settings));
     } else {
@@ -201,7 +203,7 @@ component *menu_video_create(scene *s) {
     // Load settings etc.
     const char *offon_opts[] = {"OFF", "ON"};
     const char *aspect_opts[] = {"4:3", "NATIVE"};
-    const char *scaling_opts[] = {"NEAREST", "BILINEAR", "CRT"};
+    const char *scaling_opts[] = {"NEAREST", "BILINEAR", "TRINITRON", "VGA"};
     settings *setting = settings_get();
 
     // Create menu and its header
@@ -291,10 +293,10 @@ component *menu_video_create(scene *s) {
     }
 
     // scaling mode selector
-    menu_attach(menu, textselector_create_bind_opts(
-                          "SCALING:",
-                          "Sets output scaling mode. Nearest=crisp, Bilinear=smooth, CRT=CRT emulation with scanlines.",
-                          NULL, NULL, &setting->video.scaling_mode, scaling_opts, 3));
+    menu_attach(menu, textselector_create_bind_opts("SCALING:",
+                                                    "Sets output scaling mode. Nearest=crisp, Bilinear=smooth, "
+                                                    "Trinitron=aperture grille CRT, VGA=shadow mask CRT.",
+                                                    NULL, NULL, &setting->video.scaling_mode, scaling_opts, 4));
 
     // vsync and fullscreen
     menu_attach(menu, textselector_create_bind_opts("VSYNC", "Toggle vertical sync on or off.", NULL, NULL,
