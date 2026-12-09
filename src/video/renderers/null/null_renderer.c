@@ -1,6 +1,5 @@
 #include "video/renderers/null/null_renderer.h"
 
-#include "utils/allocator.h"
 #include "utils/log.h"
 #include "video/renderers/renderer.h"
 
@@ -16,36 +15,16 @@ static const char *get_name(void) {
     return "NULL";
 }
 
-static bool setup_context(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                          int framerate_limit, int fb_scale, int scaling_mode) {
+static bool setup_context(void *userdata, const video_mode *mode) {
     log_info("NULL Renderer initialized!");
     return true;
 }
 
-static void get_context_state(void *userdata, int *window_w, int *window_h, bool *fullscreen, bool *vsync, int *aspect,
-                              int *fb_scale) {
-    if(window_w != NULL) {
-        *window_w = 0;
-    }
-    if(window_h != NULL) {
-        *window_h = 0;
-    }
-    if(fullscreen != NULL) {
-        *fullscreen = false;
-    }
-    if(vsync != NULL) {
-        *vsync = false;
-    }
-    if(aspect != NULL) {
-        *aspect = 0;
-    }
-    if(fb_scale != NULL) {
-        *fb_scale = 1;
-    }
+static void get_context_state(void *userdata, video_mode *mode) {
+    *mode = (video_mode){.fb_scale = 1};
 }
 
-static bool reset_context_with(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                               int framerate_limit, int fb_scale, int scaling_mode) {
+static bool reset_context_with(void *userdata, const video_mode *mode) {
     log_info("NULL renderer reset.");
     return true;
 }

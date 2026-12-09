@@ -157,26 +157,19 @@ void renderer_toggled(component *c, void *userdata, int pos) {
     strncpy_or_abort(v->renderer, renderer, sizeof(v->renderer));
 }
 
-void menu_video_done(component *c, void *u) {
+static void menu_video_done(component *c, void *u) {
     scene *s = u;
     video_menu_data *local = menu_get_userdata(component_get_parent(c));
-    settings_video *v = &settings_get()->video;
-
-    bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings.renderer) != 0;
+    const settings_video *v = &settings_get()->video;
+    const bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings.renderer) != 0;
+    const video_mode old_mode = video_mode_from_settings(&local->old_video_settings);
+    const video_mode new_mode = video_mode_from_settings(v);
     if(render_plugin_changed) {
         video_close();
-        video_init(v->renderer, v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit,
-                   v->fb_scale, v->scaling_mode);
+        video_init(v->renderer, &new_mode);
         menu_set_submenu(component_get_parent(c), menu_video_confirm_create(s, &local->old_video_settings));
-    } else if(local->old_video_settings.screen_w != v->screen_w || local->old_video_settings.screen_h != v->screen_h ||
-              local->old_video_settings.fullscreen != v->fullscreen || local->old_video_settings.vsync != v->vsync ||
-              local->old_video_settings.aspect != v->aspect ||
-              local->old_video_settings.framerate_limit != v->framerate_limit ||
-              local->old_video_settings.fb_scale != v->fb_scale ||
-              local->old_video_settings.scaling_mode != v->scaling_mode) {
-        video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
-                     v->scaling_mode);
-
+    } else if(!video_mode_equal(&old_mode, &new_mode)) {
+        video_reinit(&new_mode);
         menu_set_submenu(component_get_parent(c), menu_video_confirm_create(s, &local->old_video_settings));
     } else {
         menu_finish(component_get_parent(c));

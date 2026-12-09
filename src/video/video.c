@@ -165,14 +165,25 @@ static bool video_find_renderer(const char *try_name) {
     return false;
 }
 
-bool video_init(const char *try_name, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                int framerate_limit, int fb_scale, int scaling_mode) {
+video_mode video_mode_from_settings(const settings_video *v) {
+    return (video_mode){
+        .screen_w = v->screen_w,
+        .screen_h = v->screen_h,
+        .fullscreen = v->fullscreen,
+        .vsync = v->vsync,
+        .aspect = v->aspect,
+        .framerate_limit = v->framerate_limit,
+        .fb_scale = v->fb_scale,
+        .scaling_mode = v->scaling_mode,
+    };
+}
+
+bool video_init(const char *try_name, const video_mode *mode) {
     if(!video_find_renderer(try_name)) {
         goto exit_0;
     }
     current_renderer.create(&current_renderer);
-    if(!current_renderer.setup_context(current_renderer.ctx, window_w, window_h, fullscreen, vsync, aspect,
-                                       framerate_limit, fb_scale, scaling_mode)) {
+    if(!current_renderer.setup_context(current_renderer.ctx, mode)) {
         goto exit_1;
     }
     return true;
@@ -191,10 +202,8 @@ void video_reinit_renderer(void) {
     current_renderer.reset_context(current_renderer.ctx);
 }
 
-bool video_reinit(int window_w, int window_h, bool fullscreen, bool vsync, int aspect, int framerate_limit,
-                  int fb_scale, int scaling_mode) {
-    return current_renderer.reset_context_with(current_renderer.ctx, window_w, window_h, fullscreen, vsync, aspect,
-                                               framerate_limit, fb_scale, scaling_mode);
+bool video_reinit(const video_mode *mode) {
+    return current_renderer.reset_context_with(current_renderer.ctx, mode);
 }
 
 void video_signal_scene_change(void) {
@@ -226,8 +235,8 @@ void video_move_target(int x, int y) {
     current_renderer.move_target(current_renderer.ctx, x, y);
 }
 
-void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale) {
-    current_renderer.get_context_state(current_renderer.ctx, w, h, fs, vsync, aspect, fb_scale);
+void video_get_state(video_mode *mode) {
+    current_renderer.get_context_state(current_renderer.ctx, mode);
 }
 
 void video_schedule_screenshot(video_screenshot_signal callback) {

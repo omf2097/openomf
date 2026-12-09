@@ -22,18 +22,17 @@ void video_confirm_ok_clicked(component *c, void *userdata) {
     *local->old_video_settings = settings_get()->video;
 }
 
-void video_confirm_cancel_clicked(component *c, void *userdata) {
-    video_menu_confirm_data *local = userdata;
+static void video_confirm_cancel_clicked(component *c, void *userdata) {
+    const video_menu_confirm_data *local = userdata;
     settings_video *v = &settings_get()->video;
-    bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings->renderer) != 0;
+    const bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings->renderer) != 0;
     *v = *local->old_video_settings;
+    const video_mode mode = video_mode_from_settings(v);
     if(render_plugin_changed) {
         video_close();
-        video_init(v->renderer, v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit,
-                   v->fb_scale, v->scaling_mode);
+        video_init(v->renderer, &mode);
     } else {
-        video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
-                     v->scaling_mode);
+        video_reinit(&mode);
     }
 
     // Finish the menu

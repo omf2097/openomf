@@ -33,21 +33,15 @@ typedef struct gl3_context {
     render_target *rgba_target;
     remaps *remaps;
 
+    video_mode mode;
     int viewport_w;
     int viewport_h;
-    int screen_w;
-    int screen_h;
-    int fb_scale;
-    bool fullscreen;
-    bool vsync;
-    int aspect;
-    int scaling_mode;
     int target_move_x;
     int target_move_y;
     bool draw_atlas;
     irect culling_area;
 
-    uint64_t framerate_limit;
+    uint64_t frame_ticks;
     uint64_t last_tick;
 
     object_array_blend_mode current_blend_mode;
@@ -94,9 +88,9 @@ static void get_scaling_shader_names(const int scaling_mode, const char **vert_s
 
 static void set_framerate_limit(gl3_context *ctx, int framerate_limit) {
     if(framerate_limit == 0) {
-        ctx->framerate_limit = 0;
+        ctx->frame_ticks = 0;
     } else {
-        ctx->framerate_limit = (1.0 / framerate_limit) * SDL_GetPerformanceFrequency();
+        ctx->frame_ticks = (1.0 / framerate_limit) * SDL_GetPerformanceFrequency();
     }
 }
 
@@ -106,39 +100,31 @@ static void reload_scaler_program(const gl3_context *ctx) {
     activate_program(ctx->scale_prog_id);
     bind_uniform_4fv(ctx->scale_prog_id, "projection", projection_matrix);
     bind_uniform_1i(ctx->scale_prog_id, "framebuffer", TEX_UNIT_FBO2);
-    const int fb_w = NATIVE_W * ctx->fb_scale;
-    const int fb_h = NATIVE_H * ctx->fb_scale;
+    const int fb_w = NATIVE_W * ctx->mode.fb_scale;
+    const int fb_h = NATIVE_H * ctx->mode.fb_scale;
     bind_uniform_2f(ctx->scale_prog_id, "texture_size", (GLfloat)fb_w, (GLfloat)fb_h);
 }
 
-static bool setup_context(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                          int framerate_limit, int fb_scale, int scaling_mode) {
+static bool setup_context(void *userdata, const video_mode *mode) {
     gl3_context *ctx = userdata;
     if(SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         log_error("Unable to initialize SDL video subsystem: %s", SDL_GetError());
         return false;
     }
-    ctx->screen_w = window_w;
-    ctx->screen_h = window_h;
-    ctx->fullscreen = fullscreen;
-    ctx->framerate_limit = framerate_limit;
-    ctx->fb_scale = fb_scale;
-    ctx->vsync = vsync;
-    ctx->aspect = aspect;
-    ctx->scaling_mode = scaling_mode;
+    ctx->mode = *mode;
     ctx->target_move_x = 0;
     ctx->target_move_y = 0;
     ctx->current_blend_mode = MODE_SET;
     ctx->last_tick = SDL_GetPerformanceCounter();
-    set_framerate_limit(ctx, framerate_limit);
+    set_framerate_limit(ctx, mode->framerate_limit);
 
-    if(!create_window(&ctx->window, window_w, window_h, fullscreen)) {
+    if(!create_window(&ctx->window, mode->screen_w, mode->screen_h, mode->fullscreen)) {
         goto error_0;
     }
     if(!create_gl_context(&ctx->gl_context, ctx->window)) {
         goto error_1;
     }
-    if(!set_vsync(ctx->vsync)) {
+    if(!set_vsync(mode->vsync)) {
         goto error_2;
     }
     if(!create_program(&ctx->palette_prog_id, "palette.vert", "palette.frag")) {
@@ -151,7 +137,7 @@ static bool setup_context(void *userdata, int window_w, int window_h, bool fulls
         goto error_4;
     }
     const char *scale_vert, *scale_frag;
-    get_scaling_shader_names(scaling_mode, &scale_vert, &scale_frag);
+    get_scaling_shader_names(mode->scaling_mode, &scale_vert, &scale_frag);
     if(!create_program(&ctx->scale_prog_id, scale_vert, scale_frag)) {
         goto error_5;
     }
@@ -167,8 +153,8 @@ static bool setup_context(void *userdata, int window_w, int window_h, bool fulls
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
 
     // This is the intermediate framebuffer size.
-    const int fb_w = NATIVE_W * ctx->fb_scale;
-    const int fb_h = NATIVE_H * ctx->fb_scale;
+    const int fb_w = NATIVE_W * ctx->mode.fb_scale;
+    const int fb_h = NATIVE_H * ctx->mode.fb_scale;
 
     // Create the rest of the graphics objects
     ctx->atlas = atlas_create(TEX_UNIT_ATLAS, 2048, 2048);
@@ -229,49 +215,26 @@ error_0:
     return false;
 }
 
-static void get_context_state(void *userdata, int *window_w, int *window_h, bool *fullscreen, bool *vsync, int *aspect,
-                              int *fb_scale) {
-    gl3_context *ctx = userdata;
-    if(window_w != NULL) {
-        *window_w = ctx->screen_w;
-    }
-    if(window_h != NULL) {
-        *window_h = ctx->screen_h;
-    }
-    if(fullscreen != NULL) {
-        *fullscreen = ctx->fullscreen;
-    }
-    if(vsync != NULL) {
-        *vsync = ctx->vsync;
-    }
-    if(aspect != NULL) {
-        *aspect = ctx->aspect;
-    }
-    if(fb_scale != NULL) {
-        *fb_scale = ctx->fb_scale;
-    }
+static void get_context_state(void *userdata, video_mode *mode) {
+    const gl3_context *ctx = userdata;
+    *mode = ctx->mode;
 }
 
-static bool reset_context_with(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                               int framerate_limit, int fb_scale, int scaling_mode) {
+static bool reset_context_with(void *userdata, const video_mode *mode) {
     gl3_context *ctx = userdata;
-    ctx->screen_w = window_w;
-    ctx->screen_h = window_h;
-    ctx->fullscreen = fullscreen;
-    ctx->vsync = vsync;
-    ctx->aspect = aspect;
+    const bool fb_scale_changed = ctx->mode.fb_scale != mode->fb_scale;
+    const bool scaling_mode_changed = ctx->mode.scaling_mode != mode->scaling_mode;
+    const int previous_scaling_mode = ctx->mode.scaling_mode;
+    ctx->mode = *mode;
 
-    set_framerate_limit(ctx, framerate_limit);
-    bool success = resize_window(ctx->window, window_w, window_h, fullscreen);
-    success = set_vsync(ctx->vsync) && success;
+    set_framerate_limit(ctx, mode->framerate_limit);
+    bool success = resize_window(ctx->window, mode->screen_w, mode->screen_h, mode->fullscreen);
+    success = set_vsync(mode->vsync) && success;
 
-    const bool fb_scale_changed = ctx->fb_scale != fb_scale;
-    const bool scaling_mode_changed = ctx->scaling_mode != scaling_mode;
-    const int fb_w = NATIVE_W * fb_scale;
-    const int fb_h = NATIVE_H * fb_scale;
+    const int fb_w = NATIVE_W * mode->fb_scale;
+    const int fb_h = NATIVE_H * mode->fb_scale;
 
     if(fb_scale_changed) {
-        ctx->fb_scale = fb_scale;
         render_target_free(&ctx->paletted_target);
         render_target_free(&ctx->rgba_target);
         ctx->paletted_target = render_target_create(TEX_UNIT_FBO, fb_w, fb_h, GL_RGBA16, GL_RGBA, GL_NEAREST);
@@ -281,15 +244,15 @@ static bool reset_context_with(void *userdata, int window_w, int window_h, bool 
     // Reload scaling shader if scaling mode changed
     if(scaling_mode_changed) {
         const char *scale_vert, *scale_frag;
-        get_scaling_shader_names(scaling_mode, &scale_vert, &scale_frag);
+        get_scaling_shader_names(mode->scaling_mode, &scale_vert, &scale_frag);
         GLuint new_prog_id;
         if(create_program(&new_prog_id, scale_vert, scale_frag)) {
             delete_program(ctx->scale_prog_id);
             ctx->scale_prog_id = new_prog_id;
             reload_scaler_program(ctx);
-            ctx->scaling_mode = scaling_mode;
         } else {
             log_error("Failed to load scaling shader, reverting to previous.");
+            ctx->mode.scaling_mode = previous_scaling_mode;
             success = false;
         }
     } else if(fb_scale_changed) {
@@ -384,7 +347,7 @@ static inline void video_set_blend_mode(gl3_context *ctx, object_array_blend_mod
 // TODO: Use asynchronous capture + PBO here.
 static void capture_screenshot(void *userdata) {
     gl3_context *ctx = userdata;
-    irect r = irect_create(0, 0, ctx->screen_w, ctx->screen_h);
+    irect r = irect_create(0, 0, ctx->mode.screen_w, ctx->mode.screen_h);
     unsigned char *buffer = omf_malloc(r.w * r.h * 3);
     glReadPixels(r.x, r.y, r.w, r.h, GL_RGB, GL_UNSIGNED_BYTE, buffer);
     ctx->screenshot_cb(&r, buffer, true); // TODO: should preferably happen in a thread.
@@ -402,7 +365,7 @@ static inline void set_screen_viewport(const gl3_context *ctx) {
 
     // aspect == 0 means 4:3
     // aspect == 1 means stretch to window
-    if(ctx->aspect == 0) {
+    if(ctx->mode.aspect == 0) {
         const irect window = viewport;
         find_resolution_for_aspect_ratio(&viewport, &window, 4, 3);
     }
@@ -440,8 +403,8 @@ static inline void finish_offscreen(gl3_context *ctx) {
     object_array_finish(ctx->objects);
 
     // Set to VGA emulation state, and render to an indexed surface
-    const int fb_w = NATIVE_W * ctx->fb_scale;
-    const int fb_h = NATIVE_H * ctx->fb_scale;
+    const int fb_w = NATIVE_W * ctx->mode.fb_scale;
+    const int fb_h = NATIVE_H * ctx->mode.fb_scale;
     glViewport(0, 0, fb_w, fb_h);
     object_array_batch batch;
     object_array_begin(ctx->objects, &batch);
@@ -473,8 +436,8 @@ static inline void finish_onscreen(gl3_context *ctx) {
     video_set_blend_mode(ctx, MODE_SET);
 
     // Step 1: Render to RGB FBO at internal resolution
-    const int fb_w = NATIVE_W * ctx->fb_scale;
-    const int fb_h = NATIVE_H * ctx->fb_scale;
+    const int fb_w = NATIVE_W * ctx->mode.fb_scale;
+    const int fb_h = NATIVE_H * ctx->mode.fb_scale;
     glViewport(0, 0, fb_w, fb_h);
     render_target_activate(ctx->rgba_target);
     activate_program(ctx->rgba_prog_id);
@@ -515,10 +478,10 @@ static void render_finish(void *userdata) {
     SDL_GL_SwapWindow(ctx->window);
 
     // Limit framerate if requested.
-    if(ctx->framerate_limit != 0) {
+    if(ctx->frame_ticks != 0) {
         const uint64_t frame_time = SDL_GetPerformanceCounter() - ctx->last_tick;
-        if(frame_time < ctx->framerate_limit) {
-            const double wait = ctx->framerate_limit - frame_time;
+        if(frame_time < ctx->frame_ticks) {
+            const double wait = ctx->frame_ticks - frame_time;
             const double ms_conv = SDL_GetPerformanceFrequency() / 1000;
             SDL_Delay(wait / ms_conv); // TODO: SDL_DelayNS() or alternative.
         }
@@ -544,7 +507,7 @@ static void render_area_finish(void *userdata, surface *dst) {
     const int y1 = clamp(area->y + area->h, 0, NATIVE_H);
 
     // FBO may be scaled!
-    const int scale = ctx->fb_scale;
+    const int scale = ctx->mode.fb_scale;
     const irect r = irect_create(x0 * scale, y0 * scale, (x1 - x0) * scale, (y1 - y0) * scale);
     uint16_t *buffer = omf_calloc(r.w * r.h, sizeof(uint16_t));
     glReadPixels(r.x, r.y, r.w, r.h, GL_RED, GL_UNSIGNED_SHORT, buffer);

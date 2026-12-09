@@ -6,10 +6,12 @@
 #ifndef VIDEO_H
 #define VIDEO_H
 
+#include "game/utils/settings.h"
 #include "utils/rect.h"
 #include <stdbool.h>
 
 #include "video/surface.h"
+#include "video/video_mode.h"
 
 #define NATIVE_W 320 ///< Native game resolution width
 #define NATIVE_H 200 ///< Native game resolution height
@@ -43,35 +45,26 @@ int video_get_renderer_count(void);
 bool video_get_renderer_info(int index, const char **name, const char **description);
 
 /**
+ * @brief Build the video output configuration from video settings
+ * @param v Video settings
+ * @return Video output configuration
+ */
+video_mode video_mode_from_settings(const settings_video *v);
+
+/**
  * @brief Initialize the video subsystem
  * @param try_name Preferred renderer name (NULL to use the best available)
- * @param window_w Window width in pixels
- * @param window_h Window height in pixels
- * @param fullscreen Enable fullscreen mode
- * @param vsync Enable vertical sync
- * @param aspect Aspect ratio mode
- * @param framerate_limit Maximum framerate (0 for unlimited)
- * @param fb_scale Framebuffer scale factor
- * @param scaling_mode Scaling algorithm mode
+ * @param mode Output configuration
  * @return true on success, false on failure
  */
-bool video_init(const char *try_name, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                int framerate_limit, int fb_scale, int scaling_mode);
+bool video_init(const char *try_name, const video_mode *mode);
 
 /**
  * @brief Reinitialize video with new settings (keeps current renderer)
- * @param window_w Window width in pixels
- * @param window_h Window height in pixels
- * @param fullscreen Enable fullscreen mode
- * @param vsync Enable vertical sync
- * @param aspect Aspect ratio mode
- * @param framerate_limit Maximum framerate (0 for unlimited)
- * @param fb_scale Framebuffer scale factor
- * @param scaling_mode Scaling algorithm mode
+ * @param mode Output configuration
  * @return true on success, false on failure
  */
-bool video_reinit(int window_w, int window_h, bool fullscreen, bool vsync, int aspect, int framerate_limit,
-                  int fb_scale, int scaling_mode);
+bool video_reinit(const video_mode *mode);
 
 /**
  * @brief Reset the renderer context (e.g., after losing OpenGL context)
@@ -80,14 +73,9 @@ void video_reinit_renderer(void);
 
 /**
  * @brief Get current video state
- * @param w Output for window width (can be NULL)
- * @param h Output for window height (can be NULL)
- * @param fs Output for fullscreen state (can be NULL)
- * @param vsync Output for vsync state (can be NULL)
- * @param aspect Output for aspect ratio mode (can be NULL)
- * @param fb_scale Output for framebuffer scale (can be NULL)
+ * @param mode Output for the current output configuration
  */
-void video_get_state(int *w, int *h, bool *fs, bool *vsync, int *aspect, int *fb_scale);
+void video_get_state(video_mode *mode);
 
 /**
  * @brief Move the rendering target position
