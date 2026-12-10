@@ -71,7 +71,7 @@ static void fill_resolutions(video_menu_data *local) {
     }
 
     textselector_clear_options(local->res_selector);
-    char label[32];
+    char label[48];
     for(unsigned i = 0; i < vector_size(&local->res_options); i++) {
         const video_display_mode *option = vector_get(&local->res_options, i);
         if(is_native_resolution(option->w, option->h) && option->refresh_rate > 0) {
