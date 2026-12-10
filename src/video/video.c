@@ -171,7 +171,8 @@ video_mode video_mode_from_settings(const settings_video *v) {
         .display = v->display,
         .screen_w = v->screen_w,
         .screen_h = v->screen_h,
-        .fullscreen = v->fullscreen,
+        .refresh_rate = v->refresh_rate,
+        .fs_mode = fullscreen_mode_from_int(v->fs_mode),
         .vsync = v->vsync,
         .aspect = v->aspect,
         .framerate_limit = v->framerate_limit,
@@ -208,6 +209,57 @@ bool video_reinit(const video_mode *mode) {
 
 const video_mode *video_get_mode(void) {
     return &current_mode;
+}
+
+int video_get_display_count(void) {
+    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
+        return 1;
+    }
+    const int count = SDL_GetNumVideoDisplays();
+    return count > 0 ? count : 1;
+}
+
+const char *video_get_display_name(int display) {
+    const char *name = SDL_WasInit(SDL_INIT_VIDEO) ? SDL_GetDisplayName(display) : NULL;
+    return name != NULL ? name : "Unknown";
+}
+
+static int compare_display_modes(const void *a, const void *b) {
+    const video_display_mode *ma = a;
+    const video_display_mode *mb = b;
+    if(ma->w != mb->w) {
+        return ma->w - mb->w;
+    }
+    if(ma->h != mb->h) {
+        return ma->h - mb->h;
+    }
+    return ma->refresh_rate - mb->refresh_rate;
+}
+
+static bool has_display_mode(const vector *modes, const video_display_mode *mode) {
+    for(unsigned i = 0; i < vector_size(modes); i++) {
+        if(compare_display_modes(vector_get(modes, i), mode) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void video_get_display_modes(int display, vector *modes) {
+    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
+        return;
+    }
+    SDL_DisplayMode sdl_mode;
+    for(int i = 0; i < SDL_GetNumDisplayModes(display); i++) {
+        if(SDL_GetDisplayMode(display, i, &sdl_mode) != 0 || sdl_mode.w < NATIVE_W || sdl_mode.h < NATIVE_H) {
+            continue;
+        }
+        const video_display_mode mode = {sdl_mode.w, sdl_mode.h, sdl_mode.refresh_rate};
+        if(!has_display_mode(modes, &mode)) {
+            vector_append(modes, &mode);
+        }
+    }
+    vector_sort(modes, compare_display_modes);
 }
 
 void video_signal_scene_change(void) {

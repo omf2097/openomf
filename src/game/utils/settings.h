@@ -48,7 +48,8 @@ typedef struct {
     int framerate_limit;
     int vsync;
     int aspect;
-    int fullscreen;
+    int fs_mode;
+    int refresh_rate;
     int scaling;
     int scaling_mode;
     int instant_console;

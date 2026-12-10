@@ -122,6 +122,7 @@ int textselector_get_pos(const component *c) {
 void textselector_set_pos(component *c, int pos) {
     const text_selector *t = component_get_obj(c);
     *t->pos = pos;
+    refresh(c);
 }
 
 static void textselector_free(component *c) {
