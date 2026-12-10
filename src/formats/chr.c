@@ -85,7 +85,6 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
     assert(filename != NULL);
 
     sd_reader *r = sd_reader_open(filename);
-
     if(!r) {
         return SD_FILE_OPEN_ERROR;
     }
@@ -97,33 +96,40 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
     sd_pilot_load_from_mem(mr, &chr->pilot);
     memreader_close(mr);
 
+    int ret = SD_FILE_PARSE_ERROR;
+    if(*chr->pilot.trn_name == '\0') {
+        log_error("CHR file has no tournament name");
+        goto error_2;
+    }
+
     sd_tournament_file trn;
-    sd_pic_file pic, players;
-    bool trn_loaded = false;
+    if(trn_load(&trn, chr->pilot.trn_name) != SD_SUCCESS) {
+        log_error("failed to load tournament %s", chr->pilot.trn_name);
+        ret = SD_FILE_OPEN_ERROR;
+        goto error_2;
+    }
 
     path image_path = get_resource_filename(chr->pilot.trn_image);
     path_dossify_filename(&image_path);
     log_debug("loading tournament image from %s", path_c(&image_path));
+    sd_pic_file pic, players;
     sd_pic_create(&pic);
     if(sd_pic_load(&pic, &image_path) != SD_SUCCESS) {
         log_error("failed to load tournament image from %s", path_c(&image_path));
+        sd_tournament_free(&trn);
+        ret = SD_FILE_OPEN_ERROR;
+        goto error_2;
     }
 
-    if(*chr->pilot.trn_name != '\0') {
-        trn_loaded = trn_load(&trn, chr->pilot.trn_name) == 0;
-    }
-
-    if(trn_loaded) {
-        for(int i = 0; i < SD_CHR_CUTSCENE_TEXT_COUNT; i++) {
-            if(str_size(&trn.locales[0]->end_texts[chr->pilot.har_id][i]) > 0) {
-                str_set(&chr->cutscene_text[i], &trn.locales[0]->end_texts[chr->pilot.har_id][i]);
-            }
+    for(int i = 0; i < SD_CHR_CUTSCENE_TEXT_COUNT; i++) {
+        if(str_size(&trn.locales[0]->end_texts[chr->pilot.har_id][i]) > 0) {
+            str_set(&chr->cutscene_text[i], &trn.locales[0]->end_texts[chr->pilot.har_id][i]);
         }
-        static_assert(sizeof(chr->bk_name) == sizeof(trn.bk_name), "must match");
-        memcpy(chr->bk_name, trn.bk_name, sizeof(trn.bk_name));
-        chr->tournament_id = trn.tournament_id;
-        chr->winnings_multiplier = trn.winnings_multiplier;
     }
+    static_assert(sizeof(chr->bk_name) == sizeof(trn.bk_name), "must match");
+    memcpy(chr->bk_name, trn.bk_name, sizeof(trn.bk_name));
+    chr->tournament_id = trn.tournament_id;
+    chr->winnings_multiplier = trn.winnings_multiplier;
 
     // Read enemies block
     mr = memreader_open_from_reader(r, 68 * chr->pilot.enemies_inc_unranked);
@@ -135,76 +141,72 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
         chr->enemies[i] = omf_calloc(1, sizeof(sd_chr_enemy));
         sd_pilot_create(&chr->enemies[i]->pilot);
         sd_pilot_load_player_from_mem(mr, &chr->enemies[i]->pilot);
-        if(trn_loaded) {
-            memcpy(&chr->enemies[i]->pilot.palette, &sd_pic_get(&pic, trn.enemies[i]->photo_id)->pal,
-                   sizeof(vga_palette));
-            chr->enemies[i]->pilot.photo = omf_calloc(1, sizeof(sd_sprite));
-            if(trn.enemies[i]->photo) {
-                log_info("using pilot photo %d from tournament", i);
-                sd_sprite_copy(chr->enemies[i]->pilot.photo, trn.enemies[i]->photo);
-            } else {
-                sd_sprite_copy(chr->enemies[i]->pilot.photo, sd_pic_get(&pic, trn.enemies[i]->photo_id)->sprite);
-            }
-            //  copy all the "pilot" fields (eg. winnings) over from the tournament file
-            chr->enemies[i]->pilot.trn_rank_money = trn.enemies[i]->trn_rank_money;
-            chr->enemies[i]->pilot.trn_winnings_mult = trn.enemies[i]->trn_winnings_mult;
-            chr->enemies[i]->pilot.pilot_id = trn.enemies[i]->pilot_id;
-            chr->enemies[i]->pilot.unknown_k = trn.enemies[i]->unknown_k;
-            chr->enemies[i]->pilot.force_arena = trn.enemies[i]->force_arena;
-            chr->enemies[i]->pilot.difficulty = trn.enemies[i]->difficulty;
-            chr->enemies[i]->pilot.movement = trn.enemies[i]->movement;
-            // chr->enemies[i]->pilot.unk_block_c = trn.enemies[i]->unk_block_c;
-            memcpy(chr->enemies[i]->pilot.enhancements, trn.enemies[i]->enhancements,
-                   sizeof(chr->enemies[i]->pilot.enhancements));
-            chr->enemies[i]->pilot.secret = trn.enemies[i]->secret;
-            chr->enemies[i]->pilot.only_fight_once = trn.enemies[i]->only_fight_once;
-            chr->enemies[i]->pilot.req_rank = trn.enemies[i]->req_rank;
-            chr->enemies[i]->pilot.req_max_rank = trn.enemies[i]->req_max_rank;
-            chr->enemies[i]->pilot.req_fighter = trn.enemies[i]->req_fighter;
-            chr->enemies[i]->pilot.req_difficulty = trn.enemies[i]->req_difficulty;
-            chr->enemies[i]->pilot.req_enemy = trn.enemies[i]->req_enemy;
-            chr->enemies[i]->pilot.req_vitality = trn.enemies[i]->req_vitality;
-            chr->enemies[i]->pilot.req_accuracy = trn.enemies[i]->req_accuracy;
-            chr->enemies[i]->pilot.req_avg_dmg = trn.enemies[i]->req_avg_dmg;
-            chr->enemies[i]->pilot.req_scrap = trn.enemies[i]->req_scrap;
-            chr->enemies[i]->pilot.req_destroy = trn.enemies[i]->req_destroy;
-            chr->enemies[i]->pilot.att_normal = trn.enemies[i]->att_normal;
-            chr->enemies[i]->pilot.att_hyper = trn.enemies[i]->att_hyper;
-            chr->enemies[i]->pilot.att_def = trn.enemies[i]->att_def;
-            chr->enemies[i]->pilot.att_sniper = trn.enemies[i]->att_sniper;
-            chr->enemies[i]->pilot.ap_throw = trn.enemies[i]->ap_throw;
-            chr->enemies[i]->pilot.ap_special = trn.enemies[i]->ap_special;
-            chr->enemies[i]->pilot.ap_jump = trn.enemies[i]->ap_jump;
-            chr->enemies[i]->pilot.ap_high = trn.enemies[i]->ap_high;
-            chr->enemies[i]->pilot.ap_low = trn.enemies[i]->ap_low;
-            chr->enemies[i]->pilot.ap_middle = trn.enemies[i]->ap_middle;
-            chr->enemies[i]->pilot.pref_jump = trn.enemies[i]->pref_jump;
-            chr->enemies[i]->pilot.pref_fwd = trn.enemies[i]->pref_fwd;
-            chr->enemies[i]->pilot.pref_back = trn.enemies[i]->pref_back;
-            chr->enemies[i]->pilot.unknown_e = trn.enemies[i]->unknown_e;
-            chr->enemies[i]->pilot.learning = trn.enemies[i]->learning;
-            chr->enemies[i]->pilot.forget = trn.enemies[i]->forget;
-            // chr->enemies[i]->pilot.unk_block_f = trn.enemies[i]->unk_block_f;
-            chr->enemies[i]->pilot.winnings = trn.enemies[i]->winnings;
-            chr->enemies[i]->pilot.total_value = trn.enemies[i]->total_value;
-            chr->enemies[i]->pilot.photo_id = trn.enemies[i]->photo_id;
-            chr->enemies[i]->pilot.sex = sd_pic_get(&pic, trn.enemies[i]->photo_id)->sex;
+        memcpy(&chr->enemies[i]->pilot.palette, &sd_pic_get(&pic, trn.enemies[i]->photo_id)->pal, sizeof(vga_palette));
+        chr->enemies[i]->pilot.photo = omf_calloc(1, sizeof(sd_sprite));
+        if(trn.enemies[i]->photo) {
+            log_info("using pilot photo %d from tournament", i);
+            sd_sprite_copy(chr->enemies[i]->pilot.photo, trn.enemies[i]->photo);
+        } else {
+            sd_sprite_copy(chr->enemies[i]->pilot.photo, sd_pic_get(&pic, trn.enemies[i]->photo_id)->sprite);
         }
+        // copy all the "pilot" fields (eg. winnings) over from the tournament file
+        chr->enemies[i]->pilot.trn_rank_money = trn.enemies[i]->trn_rank_money;
+        chr->enemies[i]->pilot.trn_winnings_mult = trn.enemies[i]->trn_winnings_mult;
+        chr->enemies[i]->pilot.pilot_id = trn.enemies[i]->pilot_id;
+        chr->enemies[i]->pilot.unknown_k = trn.enemies[i]->unknown_k;
+        chr->enemies[i]->pilot.force_arena = trn.enemies[i]->force_arena;
+        chr->enemies[i]->pilot.difficulty = trn.enemies[i]->difficulty;
+        chr->enemies[i]->pilot.movement = trn.enemies[i]->movement;
+        // chr->enemies[i]->pilot.unk_block_c = trn.enemies[i]->unk_block_c;
+        memcpy(chr->enemies[i]->pilot.enhancements, trn.enemies[i]->enhancements,
+               sizeof(chr->enemies[i]->pilot.enhancements));
+        chr->enemies[i]->pilot.secret = trn.enemies[i]->secret;
+        chr->enemies[i]->pilot.only_fight_once = trn.enemies[i]->only_fight_once;
+        chr->enemies[i]->pilot.req_rank = trn.enemies[i]->req_rank;
+        chr->enemies[i]->pilot.req_max_rank = trn.enemies[i]->req_max_rank;
+        chr->enemies[i]->pilot.req_fighter = trn.enemies[i]->req_fighter;
+        chr->enemies[i]->pilot.req_difficulty = trn.enemies[i]->req_difficulty;
+        chr->enemies[i]->pilot.req_enemy = trn.enemies[i]->req_enemy;
+        chr->enemies[i]->pilot.req_vitality = trn.enemies[i]->req_vitality;
+        chr->enemies[i]->pilot.req_accuracy = trn.enemies[i]->req_accuracy;
+        chr->enemies[i]->pilot.req_avg_dmg = trn.enemies[i]->req_avg_dmg;
+        chr->enemies[i]->pilot.req_scrap = trn.enemies[i]->req_scrap;
+        chr->enemies[i]->pilot.req_destroy = trn.enemies[i]->req_destroy;
+        chr->enemies[i]->pilot.att_normal = trn.enemies[i]->att_normal;
+        chr->enemies[i]->pilot.att_hyper = trn.enemies[i]->att_hyper;
+        chr->enemies[i]->pilot.att_def = trn.enemies[i]->att_def;
+        chr->enemies[i]->pilot.att_sniper = trn.enemies[i]->att_sniper;
+        chr->enemies[i]->pilot.ap_throw = trn.enemies[i]->ap_throw;
+        chr->enemies[i]->pilot.ap_special = trn.enemies[i]->ap_special;
+        chr->enemies[i]->pilot.ap_jump = trn.enemies[i]->ap_jump;
+        chr->enemies[i]->pilot.ap_high = trn.enemies[i]->ap_high;
+        chr->enemies[i]->pilot.ap_low = trn.enemies[i]->ap_low;
+        chr->enemies[i]->pilot.ap_middle = trn.enemies[i]->ap_middle;
+        chr->enemies[i]->pilot.pref_jump = trn.enemies[i]->pref_jump;
+        chr->enemies[i]->pilot.pref_fwd = trn.enemies[i]->pref_fwd;
+        chr->enemies[i]->pilot.pref_back = trn.enemies[i]->pref_back;
+        chr->enemies[i]->pilot.unknown_e = trn.enemies[i]->unknown_e;
+        chr->enemies[i]->pilot.learning = trn.enemies[i]->learning;
+        chr->enemies[i]->pilot.forget = trn.enemies[i]->forget;
+        // chr->enemies[i]->pilot.unk_block_f = trn.enemies[i]->unk_block_f;
+        chr->enemies[i]->pilot.winnings = trn.enemies[i]->winnings;
+        chr->enemies[i]->pilot.total_value = trn.enemies[i]->total_value;
+        chr->enemies[i]->pilot.photo_id = trn.enemies[i]->photo_id;
+        chr->enemies[i]->pilot.sex = sd_pic_get(&pic, trn.enemies[i]->photo_id)->sex;
+
         memread_buf(mr, chr->enemies[i]->unknown_a, 9);
         chr->enemies[i]->trn_index = memread_ubyte(mr);
         memread_buf(mr, chr->enemies[i]->unknown_b, 15);
 
         for(int m = 0; m < SD_PILOT_QUOTE_COUNT; m++) {
-            if(trn_loaded && str_size(&trn.enemies[i]->quotes[m]) > 0) {
+            if(str_size(&trn.enemies[i]->quotes[m]) > 0) {
                 str_set(&chr->enemies[i]->pilot.quotes[m], &trn.enemies[i]->quotes[m]);
             }
         }
     }
 
-    if(trn_loaded) {
-        sd_pic_free(&pic);
-        sd_tournament_free(&trn);
-    }
+    sd_pic_free(&pic);
+    sd_tournament_free(&trn);
 
     // Close memory reader for enemy data block
     memreader_close(mr);
@@ -233,8 +235,7 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
     // Load PIC file and make a surface
     const path players_path = get_resource_filename("PLAYERS.PIC");
     sd_pic_create(&players);
-    const int ret = sd_pic_load(&players, &players_path);
-    if(ret == SD_SUCCESS) {
+    if(sd_pic_load(&players, &players_path) == SD_SUCCESS) {
         modmanager_get_player_pics(&players);
         // Load player gender from PLAYERS.PIC
         const sd_pic_photo *photo = sd_pic_get(&players, chr->pilot.photo_id);
@@ -257,12 +258,17 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
 error_1:
     for(int i = 0; i < chr->pilot.enemies_inc_unranked; i++) {
         if(chr->enemies[i] != NULL) {
+            sd_pilot_free(&chr->enemies[i]->pilot);
             omf_free(chr->enemies[i]);
         }
     }
+    omf_free(chr->enemy_rank_to_index);
     sd_sprite_free(chr->photo);
+    omf_free(chr->photo);
+error_2:
+    sd_pilot_free(&chr->pilot);
     sd_reader_close(r);
-    return SD_FILE_PARSE_ERROR;
+    return ret;
 }
 
 int sd_chr_save(const sd_chr_file *chr, const path *filename) {
