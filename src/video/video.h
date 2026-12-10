@@ -8,10 +8,20 @@
 
 #include "game/utils/settings.h"
 #include "utils/rect.h"
+#include "utils/vector.h"
 #include <stdbool.h>
 
 #include "video/surface.h"
 #include "video/video_mode.h"
+
+/**
+ * @brief A resolution and refresh rate a display supports
+ */
+typedef struct video_display_mode {
+    int w;
+    int h;
+    int refresh_rate;
+} video_display_mode;
 
 /**
  * @brief Callback type for asynchronous screenshot capture
@@ -68,6 +78,26 @@ bool video_reinit(const video_mode *mode);
  * @return Current output configuration
  */
 const video_mode *video_get_mode(void);
+
+/**
+ * @brief Get the number of displays the window can be opened on
+ * @return Number of displays, always at least 1
+ */
+int video_get_display_count(void);
+
+/**
+ * @brief Get the human readable name of a display
+ * @param display Display index
+ * @return Display name
+ */
+const char *video_get_display_name(int display);
+
+/**
+ * @brief Get the resolutions and refresh rates a display supports, smallest first
+ * @param display Display index
+ * @param modes Initialized empty vector of video_display_mode to fill
+ */
+void video_get_display_modes(int display, vector *modes);
 
 /**
  * @brief Move the rendering target position

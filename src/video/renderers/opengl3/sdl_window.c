@@ -107,6 +107,65 @@ static void pick_window_size(int display, const video_mode *mode, int *width, in
     *height = NATIVE_H * 2;
 }
 
+static bool enter_borderless_fullscreen(SDL_Window *window) {
+    if(SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP) < 0) {
+        log_error("Could not set borderless fullscreen mode: %s", SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
+// Finds the display mode closest to the requested one.
+static bool find_exclusive_mode(int display, const video_mode *mode, SDL_DisplayMode *closest) {
+    SDL_DisplayMode want = {0};
+    pick_window_size(display, mode, &want.w, &want.h);
+    want.refresh_rate = mode->refresh_rate;
+    if(SDL_GetClosestDisplayMode(display, &want, closest) == NULL) {
+        log_error("No display mode close to %dx%d@%d: %s", want.w, want.h, want.refresh_rate, SDL_GetError());
+        return false;
+    }
+    return true;
+}
+
+static bool window_has_display_mode(SDL_Window *window, const SDL_DisplayMode *target) {
+    SDL_DisplayMode current;
+    if(SDL_GetWindowDisplayMode(window, &current) < 0) {
+        return false;
+    }
+    return current.w == target->w && current.h == target->h && current.refresh_rate == target->refresh_rate;
+}
+
+static bool enter_exclusive_fullscreen(SDL_Window *window, int display, const video_mode *mode) {
+    SDL_DisplayMode closest;
+    if(!find_exclusive_mode(display, mode, &closest)) {
+        return false;
+    }
+    if(SDL_SetWindowDisplayMode(window, &closest) < 0 || SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN) < 0) {
+        log_error("Could not set exclusive fullscreen mode: %s", SDL_GetError());
+        return false;
+    }
+    log_info("Exclusive fullscreen at %dx%d@%d", closest.w, closest.h, closest.refresh_rate);
+    return true;
+}
+
+static bool enter_fullscreen(SDL_Window *window, int display, const video_mode *mode) {
+    switch(mode->fs_mode) {
+        case FULLSCREEN_OFF:
+            return true;
+        case FULLSCREEN_BORDERLESS:
+            return enter_borderless_fullscreen(window);
+        case FULLSCREEN_EXCLUSIVE:
+            if(enter_exclusive_fullscreen(window, display, mode)) {
+                // Exclusive mode CAN actually fail!
+                return true;
+            }
+            log_warn("Falling back to borderless fullscreen.");
+            enter_borderless_fullscreen(window);
+            return false;
+    }
+    return false;
+}
+
 bool create_window(SDL_Window **window, const video_mode *mode) {
     char title[32];
     snprintf(title, 32, "OpenOMF v%s", get_version_string());
@@ -127,7 +186,8 @@ bool create_window(SDL_Window **window, const video_mode *mode) {
     pick_window_size(display, mode, &width, &height);
 
     Uint32 flags = SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
-    if(mode->fullscreen) {
+    if(mode->fs_mode == FULLSCREEN_BORDERLESS) {
+        // Avoid flashing by requesting borderless at startup
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
     const int pos = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
@@ -136,8 +196,12 @@ bool create_window(SDL_Window **window, const video_mode *mode) {
         log_error("Could not create window: %s", SDL_GetError());
         return false;
     }
-    log_info("Window created on display %d (%s)", display, mode->fullscreen ? "fullscreen" : "windowed");
+    log_info("Window created on display %d", display);
     SDL_SetWindowMinimumSize(w, NATIVE_W, NATIVE_H);
+    if(mode->fs_mode == FULLSCREEN_EXCLUSIVE) {
+        // On failure this falls back to borderless; the window is still usable, so do not fail here.
+        enter_fullscreen(w, display, mode);
+    }
 
     SDL_DisableScreenSaver();
     *window = w;
@@ -146,11 +210,20 @@ bool create_window(SDL_Window **window, const video_mode *mode) {
 
 bool resize_window(SDL_Window *window, const video_mode *mode) {
     const int display = pick_display(mode->display);
-    const bool is_fullscreen = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+    const Uint32 flags = SDL_GetWindowFlags(window);
+    const bool is_fullscreen = (flags & SDL_WINDOW_FULLSCREEN) != 0;
+    const bool is_borderless = (flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP;
     const bool on_display = SDL_GetWindowDisplayIndex(window) == display;
 
     // Everything is already correct; bail.
-    if(mode->fullscreen && is_fullscreen && on_display) {
+    if(mode->fs_mode == FULLSCREEN_BORDERLESS && is_borderless && on_display) {
+        return true;
+    }
+
+    // Everything is already correct; bail.
+    SDL_DisplayMode exclusive_mode;
+    if(mode->fs_mode == FULLSCREEN_EXCLUSIVE && is_fullscreen && !is_borderless && on_display &&
+       find_exclusive_mode(display, mode, &exclusive_mode) && window_has_display_mode(window, &exclusive_mode)) {
         return true;
     }
 
@@ -165,12 +238,7 @@ bool resize_window(SDL_Window *window, const video_mode *mode) {
     const int pos = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
     SDL_SetWindowSize(window, width, height);
     SDL_SetWindowPosition(window, pos, pos);
-
-    if(mode->fullscreen && SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP) < 0) {
-        log_error("Could not set fullscreen mode: %s", SDL_GetError());
-        return false;
-    }
-    return true;
+    return enter_fullscreen(window, display, mode);
 }
 
 bool set_vsync(bool enable) {

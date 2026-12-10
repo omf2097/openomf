@@ -31,11 +31,12 @@ static int start_timeout = 30;
 static int enable_screen_updates = 1;
 static int debug_palette_number = 0;
 
+// Used by hotkey.
 static void toggle_fullscreen(void) {
     video_mode mode = *video_get_mode();
-    mode.fullscreen = !mode.fullscreen;
+    mode.fs_mode = mode.fs_mode == FULLSCREEN_OFF ? FULLSCREEN_BORDERLESS : FULLSCREEN_OFF;
     if(video_reinit(&mode)) {
-        settings_get()->video.fullscreen = mode.fullscreen;
+        settings_get()->video.fs_mode = mode.fs_mode;
     }
 }
 
