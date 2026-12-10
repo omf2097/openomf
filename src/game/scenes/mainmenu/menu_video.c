@@ -6,303 +6,206 @@
 #include "game/gui/gui.h"
 #include "game/utils/settings.h"
 #include "utils/allocator.h"
-#include "utils/c_array_util.h"
-#include "utils/c_string_util.h"
+#include "utils/vector.h"
 #include "video/video.h"
 
-struct resolution_t {
-    int w;
-    int h;
-    const char *name;
-} _resolutions[] = {
-    {320,  200,  "320x200"  },
-    {320,  240,  "320x240"  },
-    {640,  400,  "640x400"  },
-    {640,  480,  "640x480"  },
-    {800,  480,  "800x480"  },
-    {800,  600,  "800x600"  },
-    {960,  600,  "960x600"  },
-    {1024, 768,  "1024x768" },
-    {1280, 720,  "1280x720" },
-    {1280, 800,  "1280x800" },
-    {1280, 960,  "1280x960" },
-    {1280, 1024, "1280x1024"},
-    {1366, 768,  "1366x768" },
-    {1440, 900,  "1440x900" },
-    {1600, 900,  "1600x900" },
-    {1600, 1000, "1600x1000"},
-    {1600, 1200, "1600x1200"},
-    {1680, 1050, "1680x1050"},
-    {1920, 1080, "1920x1080"},
-    {1920, 1200, "1920x1200"},
-    {1920, 1440, "1920x1440"},
-    {2560, 1440, "2560x1440"},
-    {2560, 1600, "2560x1600"},
-    {3840, 2160, "3840x2160"},
-    {4096, 2160, "4096x2160"},
-    {4096, 3072, "4096x3072"},
-    {7680, 4320, "7680x4320"},
-    {8192, 4320, "8192x4320"},
-};
-
-struct framerate_t {
-    int rate;
-    const char *name;
-    // TODO: Add 160, 240, 360 when we have a more precise delay method.
-} _framerates[] = {
-    {0,   "None"   },
-    {30,  "30 fps" },
-    {60,  "60 fps" },
-    {75,  "75 fps" },
-    {90,  "90 fps" },
-    {120, "120 fps"},
-    {144, "144 fps"},
-};
-
-struct framebuffer_scale_t {
-    int factor;
-    const char *name;
-} _framebuffer_scaling_factors[] = {
-    {1, "1x"},
-    {2, "2x"},
-    {4, "4x"},
-    {8, "8x"},
-};
-
-typedef struct resolution_t resolution;
-typedef struct framerate_t framerate;
-typedef struct framebuffer_scale_t framebuffer_scale;
-
 typedef struct {
-    vec2i custom_resolution;
-    bool is_custom_resolution;
-    int custom_framerate_limit;
-    bool is_custom_framerate_limit;
+    component *res_selector;
+    component *fs_selector;
+    vector res_options; ///< video_display_mode for each resolution option; 0x0 is the native resolution
+    fullscreen_mode active_fs_mode;
     settings_video old_video_settings;
 } video_menu_data;
 
-resolution *find_resolution_by_settings(settings *s) {
-    int w = s->video.screen_w;
-    int h = s->video.screen_h;
-
-    for(unsigned i = 0; i < N_ELEMENTS(_resolutions); i++) {
-        if(w == _resolutions[i].w && h == _resolutions[i].h) {
-            return &_resolutions[i];
-        }
-    }
-    return NULL;
+static bool is_native_resolution(int w, int h) {
+    return w <= 0 || h <= 0;
 }
 
-framerate *find_framerate_by_settings(settings *s) {
-    int rate = s->video.framerate_limit;
-    for(unsigned i = 0; i < N_ELEMENTS(_framerates); i++) {
-        if(rate == _framerates[i].rate) {
-            return &_framerates[i];
-        }
+static bool same_resolution(const video_display_mode *a, const video_display_mode *b) {
+    const bool a_native = is_native_resolution(a->w, a->h);
+    const bool b_native = is_native_resolution(b->w, b->h);
+    if(a_native != b_native) {
+        return false;
     }
-    return NULL;
+    if(!a_native && (a->w != b->w || a->h != b->h)) {
+        return false;
+    }
+    return a->refresh_rate == b->refresh_rate;
 }
 
-framebuffer_scale *find_framebuffer_scale_by_settings(settings *s) {
-    int fb_scale = s->video.fb_scale;
-    for(unsigned i = 0; i < N_ELEMENTS(_framebuffer_scaling_factors); i++) {
-        if(fb_scale == _framebuffer_scaling_factors[i].factor) {
-            return &_framebuffer_scaling_factors[i];
+static void fill_resolutions(video_menu_data *local) {
+    const settings_video *v = &settings_get()->video;
+    const bool exclusive = v->fs_mode == FULLSCREEN_EXCLUSIVE;
+    const video_display_mode current = {
+        .w = v->screen_w, .h = v->screen_h, .refresh_rate = exclusive ? v->refresh_rate : 0};
+
+    vector modes;
+    vector_create(&modes, sizeof(video_display_mode));
+    video_get_display_modes(v->display, &modes);
+
+    vector_clear(&local->res_options);
+    const video_display_mode native = {.w = 0, .h = 0, .refresh_rate = 0};
+    vector_append(&local->res_options, &native);
+    for(unsigned i = 0; i < vector_size(&modes); i++) {
+        video_display_mode mode = *(video_display_mode *)vector_get(&modes, i);
+        if(!exclusive) {
+            // A window cannot choose its refresh rate, so list each size once.
+            mode.refresh_rate = 0;
+            if(same_resolution(vector_back(&local->res_options), &mode)) {
+                continue;
+            }
+        }
+        vector_append(&local->res_options, &mode);
+    }
+    vector_free(&modes);
+
+    int selected = -1;
+    for(unsigned i = 0; i < vector_size(&local->res_options); i++) {
+        if(same_resolution(vector_get(&local->res_options, i), &current)) {
+            selected = i;
         }
     }
-    return NULL;
-}
+    if(selected < 0) {
+        vector_insert_at(&local->res_options, 1, &current);
+        selected = 1;
+    }
 
-void resolution_toggled(component *c, void *userdata, int pos) {
-    video_menu_data *local = userdata;
-    settings_video *v = &settings_get()->video;
-    if(local->is_custom_resolution) {
-        // The first index is always the custom resolution
-        if(pos == 0) {
-            v->screen_w = local->custom_resolution.x;
-            v->screen_h = local->custom_resolution.y;
+    textselector_clear_options(local->res_selector);
+    char label[48];
+    for(unsigned i = 0; i < vector_size(&local->res_options); i++) {
+        const video_display_mode *option = vector_get(&local->res_options, i);
+        if(is_native_resolution(option->w, option->h) && option->refresh_rate > 0) {
+            snprintf(label, sizeof(label), "NATIVEx%d", option->refresh_rate);
+        } else if(is_native_resolution(option->w, option->h)) {
+            snprintf(label, sizeof(label), "NATIVE");
+        } else if(option->refresh_rate > 0) {
+            snprintf(label, sizeof(label), "%dx%dx%d", option->w, option->h, option->refresh_rate);
         } else {
-            v->screen_w = _resolutions[pos - 1].w;
-            v->screen_h = _resolutions[pos - 1].h;
+            snprintf(label, sizeof(label), "%dx%d", option->w, option->h);
         }
-    } else {
-        v->screen_w = _resolutions[pos].w;
-        v->screen_h = _resolutions[pos].h;
+        textselector_add_option(local->res_selector, label);
+    }
+    textselector_set_pos(local->res_selector, selected);
+}
+
+static void resolution_toggled(component *c, void *userdata, int pos) {
+    const video_menu_data *local = userdata;
+    settings_video *v = &settings_get()->video;
+    const video_display_mode *option = vector_get(&local->res_options, pos);
+    v->screen_w = option->w;
+    v->screen_h = option->h;
+    if(v->fs_mode == FULLSCREEN_EXCLUSIVE) {
+        v->refresh_rate = option->refresh_rate;
     }
 }
 
-void framerate_toggled(component *c, void *userdata, int pos) {
+static void set_display_help_text(component *c, int display) {
+    char help[128];
+    snprintf(help, sizeof(help), "Choose the display to run the game on. Selected: %s",
+             video_get_display_name(display));
+    component_set_help_text(c, help);
+}
+
+static void display_toggled(component *c, void *userdata, int pos) {
     video_menu_data *local = userdata;
-    settings_video *v = &settings_get()->video;
-    if(local->is_custom_framerate_limit) {
-        if(pos == 0) {
-            v->framerate_limit = local->custom_framerate_limit;
-        } else {
-            v->framerate_limit = _framerates[pos - 1].rate;
-        }
-    } else {
-        v->framerate_limit = _framerates[pos].rate;
-    }
+    settings_get()->video.display = pos;
+    set_display_help_text(c, pos);
+    fill_resolutions(local);
 }
 
-void fb_scaling_toggled(component *c, void *userdata, int pos) {
-    settings_video *v = &settings_get()->video;
-    v->fb_scale = _framebuffer_scaling_factors[pos].factor;
+static void update_resolution_selector(video_menu_data *local) {
+    component_disable(local->res_selector, settings_get()->video.fs_mode == FULLSCREEN_BORDERLESS);
+    fill_resolutions(local);
 }
 
-void renderer_toggled(component *c, void *userdata, int pos) {
-    settings_video *v = &settings_get()->video;
-    const char *renderer;
-    video_get_renderer_info(pos, &renderer, NULL);
-    strncpy_or_abort(v->renderer, renderer, sizeof(v->renderer));
+static void fs_mode_toggled(component *c, void *userdata, int pos) {
+    update_resolution_selector(userdata);
 }
 
-void menu_video_done(component *c, void *u) {
-    scene *s = u;
-    video_menu_data *local = menu_get_userdata(component_get_parent(c));
-    settings_video *v = &settings_get()->video;
-
-    bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings.renderer) != 0;
-    if(render_plugin_changed) {
-        video_close();
-        video_init(v->renderer, v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit,
-                   v->fb_scale, v->scaling_mode);
-        menu_set_submenu(component_get_parent(c), menu_video_confirm_create(s, &local->old_video_settings));
-    } else if(local->old_video_settings.screen_w != v->screen_w || local->old_video_settings.screen_h != v->screen_h ||
-              local->old_video_settings.fullscreen != v->fullscreen || local->old_video_settings.vsync != v->vsync ||
-              local->old_video_settings.aspect != v->aspect ||
-              local->old_video_settings.framerate_limit != v->framerate_limit ||
-              local->old_video_settings.fb_scale != v->fb_scale ||
-              local->old_video_settings.scaling_mode != v->scaling_mode) {
-        video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
-                     v->scaling_mode);
-
-        menu_set_submenu(component_get_parent(c), menu_video_confirm_create(s, &local->old_video_settings));
-    } else {
-        menu_finish(component_get_parent(c));
-    }
+static void menu_video_done(component *c, void *u) {
+    component *menu = component_get_parent(c);
+    video_menu_data *local = menu_get_userdata(menu);
+    menu_video_confirm_apply(menu, u, &local->old_video_settings);
 }
 
-void menu_video_free(component *c) {
+static void menu_video_tick(component *c) {
     video_menu_data *local = menu_get_userdata(c);
+    const fullscreen_mode fs_mode = video_get_mode()->fs_mode;
+    if(menu_is_finished(c) || fs_mode == local->active_fs_mode) {
+        // Bail if fullscreen was already toggled via hotkey
+        return;
+    }
+    local->active_fs_mode = fs_mode;
+    local->old_video_settings.fs_mode = fs_mode;
+    textselector_set_pos(local->fs_selector, fs_mode);
+    update_resolution_selector(local);
+}
+
+static void menu_video_free(component *c) {
+    video_menu_data *local = menu_get_userdata(c);
+    vector_free(&local->res_options);
     omf_free(local);
     menu_set_userdata(c, local);
 }
 
-void menu_video_submenu_done(component *c, component *submenu) {
+static void menu_video_submenu_done(component *c, component *submenu) {
     menu_finish(c);
 }
 
 component *menu_video_create(scene *s) {
+    settings *setting = settings_get();
+    setting->video.fs_mode = fullscreen_mode_from_int(setting->video.fs_mode);
+    const int display_count = video_get_display_count();
+    if(setting->video.display < 0 || setting->video.display >= display_count) {
+        setting->video.display = 0;
+    }
+
     // Menu userdata
     video_menu_data *local = omf_calloc(1, sizeof(video_menu_data));
     local->old_video_settings = settings_get()->video;
+    local->active_fs_mode = video_get_mode()->fs_mode;
+    vector_create(&local->res_options, sizeof(video_display_mode));
 
     // Load settings etc.
     const char *offon_opts[] = {"OFF", "ON"};
-    const char *aspect_opts[] = {"4:3", "NATIVE"};
-    const char *scaling_opts[] = {"NEAREST", "BILINEAR", "CRT"};
-    settings *setting = settings_get();
+    const char *aspect_opts[] = {"4:3", "STRETCH"};
+    const char *fs_mode_opts[] = {"OFF", "BORDERLESS", "EXCLUSIVE"};
 
     // Create menu and its header
     component *menu = menu_create();
     menu_attach(menu, label_create_title("VIDEO"));
     menu_attach(menu, filler_create());
 
-    // Renderer selector
-    component *renderer_selector =
-        textselector_create("API:", "Choose the video renderer API to use", renderer_toggled, local);
-    menu_attach(menu, renderer_selector);
-
-    // Add available renderers and make sure correct one is selected by default.
-    const char *r_name;
-    for(int r = 0; r < video_get_renderer_count(); r++) {
-        video_get_renderer_info(r, &r_name, NULL);
-        if(strcmp(r_name, "NULL") == 0) {
-            continue;
-        }
-        textselector_add_option(renderer_selector, r_name);
-        if(strcmp(r_name, setting->video.renderer) == 0) {
-            textselector_set_pos(renderer_selector, r);
-        }
+    // Display selector
+    component *display_selector = textselector_create("DISPLAY:", "", display_toggled, local);
+    menu_attach(menu, display_selector);
+    char display_label[16];
+    for(int i = 0; i < display_count; i++) {
+        snprintf(display_label, sizeof(display_label), "%d", i + 1);
+        textselector_add_option(display_selector, display_label);
     }
+    textselector_set_pos(display_selector, setting->video.display);
+    set_display_help_text(display_selector, setting->video.display);
 
-    // Resolution selector
-    component *res_selector =
-        textselector_create("RES:", "Choose the game resolution to use.", resolution_toggled, local);
-    menu_attach(menu, res_selector);
+    // Fullscreen mode selector
+    local->fs_selector = textselector_create_bind_opts(
+        "FS:",
+        "Off runs the game in a window. Borderless covers the display at its native resolution. Exclusive switches "
+        "the display to the chosen resolution and refresh rate.",
+        fs_mode_toggled, local, &setting->video.fs_mode, fs_mode_opts, 3);
+    menu_attach(menu, local->fs_selector);
 
-    // If custom resolution is set, add it as first selection
-    resolution *res = find_resolution_by_settings(setting);
-    if(!res) {
-        char tmp_label[32];
-        snprintf(tmp_label, 32, "%dx%d", setting->video.screen_w, setting->video.screen_h);
-        textselector_add_option(res_selector, tmp_label);
-        local->custom_resolution.x = setting->video.screen_w;
-        local->custom_resolution.y = setting->video.screen_h;
-        local->is_custom_resolution = true;
-    }
+    // Resolution selector; window size, or the display mode in exclusive fullscreen.
+    local->res_selector = textselector_create(
+        "", "Choose the window size, or the display mode for exclusive fullscreen.", resolution_toggled, local);
+    menu_attach(menu, local->res_selector);
+    update_resolution_selector(local);
 
-    // Add standard resolutions
-    for(unsigned i = 0; i < N_ELEMENTS(_resolutions); i++) {
-        textselector_add_option(res_selector, _resolutions[i].name);
-        if(!local->is_custom_resolution && _resolutions[i].w == res->w && _resolutions[i].h == res->h) {
-            textselector_set_pos(res_selector, i);
-        }
-    }
-
-    // Framerate limiter selector
-    component *framerate_limit_selector = textselector_create(
-        "FPS:", "Limit framerate to a given value. This is useful for e.g. power saving.", framerate_toggled, local);
-    menu_attach(menu, framerate_limit_selector);
-
-    // If custom framerate is set, add it as first selection
-    framerate *limit = find_framerate_by_settings(setting);
-    if(!limit) {
-        char tmp_label[32];
-        snprintf(tmp_label, 32, "%d Hz", setting->video.framerate_limit);
-        textselector_add_option(framerate_limit_selector, tmp_label);
-        local->custom_framerate_limit = setting->video.framerate_limit;
-        local->is_custom_framerate_limit = true;
-    }
-
-    // Add standard framerates
-    for(unsigned i = 0; i < N_ELEMENTS(_framerates); i++) {
-        textselector_add_option(framerate_limit_selector, _framerates[i].name);
-        if(!local->is_custom_framerate_limit && limit != NULL && _framerates[i].rate == limit->rate) {
-            textselector_set_pos(framerate_limit_selector, i);
-        }
-    }
-
-    // Framerate limiter selector
-    component *fb_scaling = textselector_create("FB SCALE:",
-                                                "Set internal framebuffer scaling factor. You need to bump this if you "
-                                                "are using higher resolution sprites from mods.",
-                                                fb_scaling_toggled, local);
-    menu_attach(menu, fb_scaling);
-
-    // Add standard framebuffer scaling factors
-    framebuffer_scale *scale = find_framebuffer_scale_by_settings(setting);
-    for(unsigned i = 0; i < N_ELEMENTS(_framebuffer_scaling_factors); i++) {
-        textselector_add_option(fb_scaling, _framebuffer_scaling_factors[i].name);
-        if(scale != NULL && _framebuffer_scaling_factors[i].factor == scale->factor) {
-            textselector_set_pos(fb_scaling, i);
-        }
-    }
-
-    // scaling mode selector
-    menu_attach(menu, textselector_create_bind_opts(
-                          "SCALING:",
-                          "Sets output scaling mode. Nearest=crisp, Bilinear=smooth, CRT=CRT emulation with scanlines.",
-                          NULL, NULL, &setting->video.scaling_mode, scaling_opts, 3));
-
-    // vsync and fullscreen
+    // vsync and aspect
     menu_attach(menu, textselector_create_bind_opts("VSYNC", "Toggle vertical sync on or off.", NULL, NULL,
                                                     &setting->video.vsync, offon_opts, 2));
     menu_attach(menu, textselector_create_bind_opts("ASPECT", "Video aspect ratio. Original game is 4:3.", NULL, NULL,
                                                     &setting->video.aspect, aspect_opts, 2));
-    menu_attach(menu, textselector_create_bind_opts("FULLSCREEN", "Run the game in a fullscreen window.", NULL, NULL,
-                                                    &setting->video.fullscreen, offon_opts, 2));
 
     // Done button
     menu_attach(menu, button_create("DONE", "Return to the main menu.", false, false, menu_video_done, s));
@@ -311,5 +214,6 @@ component *menu_video_create(scene *s) {
     menu_set_userdata(menu, local);
     menu_set_free_cb(menu, menu_video_free);
     menu_set_submenu_done_cb(menu, menu_video_submenu_done);
+    menu_set_tick_cb(menu, menu_video_tick);
     return menu;
 }

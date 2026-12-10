@@ -5,6 +5,7 @@
 #include <stdbool.h>
 
 #include "video/surface.h"
+#include "video/video_mode.h"
 
 typedef struct renderer renderer;
 
@@ -32,13 +33,8 @@ typedef void (*init_renderer_fn)(renderer *renderer);
 typedef void (*close_renderer_fn)(renderer *renderer);
 
 // Renderer initialization and de-initialization, these must be implemented.
-typedef bool (*setup_context_fn)(void *ctx, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                                 int framerate_limit, int fb_scale, int scaling_mode);
-typedef void (*get_context_state_fn)(void *ctx, int *window_w, int *window_h, bool *fullscreen, bool *vsync,
-                                     int *aspect, int *fb_scale);
-typedef bool (*reset_context_with_fn)(void *ctx, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                                      int framerate_limit, int fb_scale, int scaling_mode);
-typedef void (*reset_context_fn)(void *ctx);
+typedef bool (*setup_context_fn)(void *ctx, const video_mode *mode);
+typedef bool (*reset_context_with_fn)(void *ctx, const video_mode *mode);
 typedef void (*close_context_fn)(void *ctx);
 
 // Rendering functions, there must be implemented
@@ -72,8 +68,6 @@ struct renderer {
 
     setup_context_fn setup_context;
     reset_context_with_fn reset_context_with;
-    reset_context_fn reset_context;
-    get_context_state_fn get_context_state;
     close_context_fn close_context;
 
     draw_surface_fn draw_surface;

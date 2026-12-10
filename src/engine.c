@@ -31,17 +31,28 @@ static int start_timeout = 30;
 static int enable_screen_updates = 1;
 static int debug_palette_number = 0;
 
+// Used by hotkey.
+static void toggle_fullscreen(void) {
+    video_mode mode = *video_get_mode();
+    mode.fs_mode = mode.fs_mode == FULLSCREEN_OFF ? FULLSCREEN_BORDERLESS : FULLSCREEN_OFF;
+    if(video_reinit(&mode)) {
+        settings_get()->video.fs_mode = mode.fs_mode;
+    }
+}
+
+static bool is_fullscreen_hotkey(const SDL_KeyboardEvent *key) {
+    if(key->keysym.sym == SDLK_F11) {
+        return true;
+    }
+    const bool is_enter = key->keysym.sym == SDLK_RETURN || key->keysym.sym == SDLK_KP_ENTER;
+    const bool is_alt = key->keysym.mod & KMOD_ALT;
+    return is_enter && is_alt;
+}
+
 int engine_init(const engine_init_flags *init_flags) {
     const settings *setting = settings_get();
 
-    const int w = setting->video.screen_w;
-    const int h = setting->video.screen_h;
-    const int fs = setting->video.fullscreen;
-    const int vsync = setting->video.vsync;
-    const int aspect = setting->video.aspect;
-    const int fb_scale = setting->video.fb_scale;
-    const int scaling_mode = setting->video.scaling_mode;
-    const int framerate_limit = setting->video.framerate_limit;
+    const video_mode mode = video_mode_from_settings(&setting->video);
     const int frequency = setting->sound.sample_rate;
     const int resampler = setting->sound.music_resampler;
     const bool mono = setting->sound.music_mono;
@@ -60,7 +71,7 @@ int engine_init(const engine_init_flags *init_flags) {
     // Initialize everything.
     video_scan_renderers();
     audio_scan_backends();
-    if(!video_init(renderer, w, h, fs, vsync, aspect, framerate_limit, fb_scale, scaling_mode)) {
+    if(!video_init(renderer, &mode)) {
         goto exit_0;
     }
     if(!audio_init(player, frequency, mono, resampler, music_volume, sound_volume)) {
@@ -206,7 +217,6 @@ void engine_run(const engine_init_flags *init_flags) {
     int static_wait = 0;
     while(run && game_state_is_running(gs)) {
         // Handle events
-        bool check_fs;
         while(SDL_PollEvent(&e)) {
             // Handle other events
             switch(e.type) {
@@ -214,6 +224,12 @@ void engine_run(const engine_init_flags *init_flags) {
                     run = 0;
                     break;
                 case SDL_KEYDOWN:
+                    if(is_fullscreen_hotkey(&e.key)) {
+                        if(!e.key.repeat) {
+                            toggle_fullscreen();
+                        }
+                        continue; // Eat event so that ALT+ENTER does not show up as punch.
+                    }
                     if(e.key.keysym.sym == SDLK_F1) {
                         video_schedule_screenshot(save_screenshot);
                     }
@@ -279,10 +295,6 @@ void engine_run(const engine_init_flags *init_flags) {
                             enable_screen_updates = 1;
                             break;
                         case SDL_WINDOWEVENT_RESTORED:
-                            video_get_state(NULL, NULL, &check_fs, NULL, NULL, NULL);
-                            if(check_fs) {
-                                video_reinit_renderer();
-                            }
                             log_debug("RESTORED");
                             enable_screen_updates = 1;
                             break;

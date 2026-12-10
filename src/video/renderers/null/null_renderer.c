@@ -1,6 +1,5 @@
 #include "video/renderers/null/null_renderer.h"
 
-#include "utils/allocator.h"
 #include "utils/log.h"
 #include "video/renderers/renderer.h"
 
@@ -16,41 +15,16 @@ static const char *get_name(void) {
     return "NULL";
 }
 
-static bool setup_context(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                          int framerate_limit, int fb_scale, int scaling_mode) {
+static bool setup_context(void *userdata, const video_mode *mode) {
     log_info("NULL Renderer initialized!");
     return true;
 }
 
-static void get_context_state(void *userdata, int *window_w, int *window_h, bool *fullscreen, bool *vsync, int *aspect,
-                              int *fb_scale) {
-    if(window_w != NULL) {
-        *window_w = 0;
-    }
-    if(window_h != NULL) {
-        *window_h = 0;
-    }
-    if(fullscreen != NULL) {
-        *fullscreen = false;
-    }
-    if(vsync != NULL) {
-        *vsync = false;
-    }
-    if(aspect != NULL) {
-        *aspect = 0;
-    }
-    if(fb_scale != NULL) {
-        *fb_scale = 1;
-    }
-}
-
-static bool reset_context_with(void *userdata, int window_w, int window_h, bool fullscreen, bool vsync, int aspect,
-                               int framerate_limit, int fb_scale, int scaling_mode) {
+static bool reset_context_with(void *userdata, const video_mode *mode) {
     log_info("NULL renderer reset.");
     return true;
 }
-static void reset_context(void *userdata) {
-}
+
 static void close_context(void *userdata) {
     log_info("NULL renderer closed.");
 }
@@ -93,9 +67,7 @@ void null_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->destroy = renderer_destroy;
 
     gl3_renderer->setup_context = setup_context;
-    gl3_renderer->get_context_state = get_context_state;
     gl3_renderer->reset_context_with = reset_context_with;
-    gl3_renderer->reset_context = reset_context;
     gl3_renderer->close_context = close_context;
 
     gl3_renderer->draw_surface = draw_surface;
