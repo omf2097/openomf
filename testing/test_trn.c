@@ -8,11 +8,11 @@
 
 sd_tournament_file trn;
 
-void test_sd_trn_create(void) {
+static void test_sd_trn_create(void) {
     sd_tournament_create(&trn);
 }
 
-void test_sd_trn_roundtripping(void) {
+static void test_sd_trn_roundtripping(void) {
     sd_tournament_file n_trn;
     sd_tournament_file l_trn;
 
@@ -59,7 +59,7 @@ void test_sd_trn_roundtripping(void) {
     sd_tournament_free(&l_trn);
 }
 
-void test_reset_enemy_ranks_preserves_order(void) {
+static void test_reset_enemy_ranks_preserves_order(void) {
     path filename;
     path_from_c(&filename, "test.trn");
     CU_ASSERT(sd_tournament_load(&trn, &filename) == SD_SUCCESS);
@@ -91,7 +91,7 @@ void test_reset_enemy_ranks_preserves_order(void) {
     sd_pilot_free(&player);
 }
 
-void test_sd_trn_free(void) {
+static void test_sd_trn_free(void) {
     sd_tournament_free(&trn);
 }
 
