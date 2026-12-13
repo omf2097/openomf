@@ -2814,13 +2814,13 @@ int har_create(object *obj, af *af_data, int dir, int har_id, int pilot_id, int 
     local->superjump_speed = calc_jump_speed(gp->pilot->agility, af_data->jump_speed, jump_multiplier, superjump_ratio);
     // fall_speed = (((float)gp->pilot->agility + 20) / 30) * af_data->fall_speed;
     local->fall_speed =
-        fixedpt_mul(fixedpt_xdiv(fixedpt_fromint(gp->pilot->agility + 20), fixedpt_fromint(30)), af_data->fall_speed);
+        fixedpt_xdiv(fixedpt_mul(fixedpt_fromint(gp->pilot->agility + 20), af_data->fall_speed), fixedpt_fromint(30));
     // fwd_speed = (((float)gp->pilot->agility + 20) / 30) * af_data->forward_speed;
-    local->fwd_speed = fixedpt_mul(fixedpt_xdiv(fixedpt_fromint(gp->pilot->agility + 20), fixedpt_fromint(30)),
-                                   af_data->forward_speed);
+    local->fwd_speed = fixedpt_xdiv(fixedpt_mul(fixedpt_fromint(gp->pilot->agility + 20), af_data->forward_speed),
+                                    fixedpt_fromint(30));
     // back_speed = (((float)gp->pilot->agility + 20) / 30) * af_data->reverse_speed;
-    local->back_speed = fixedpt_mul(fixedpt_xdiv(fixedpt_fromint(gp->pilot->agility + 20), fixedpt_fromint(30)),
-                                    af_data->reverse_speed);
+    local->back_speed = fixedpt_xdiv(fixedpt_mul(fixedpt_fromint(gp->pilot->agility + 20), af_data->reverse_speed),
+                                     fixedpt_fromint(30));
     local->stride = (gp->pilot->agility + 20) / 30;
     log_debug("setting HAR stride to %d", local->stride);
     local->close = 0;
