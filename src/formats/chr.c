@@ -24,7 +24,7 @@
 #include "utils/miscmath.h"
 
 static void rebuild_enemy_rank_index(sd_chr_file *chr) {
-    memset(chr->enemy_rank_to_index, -1, ENEMY_RANK_TO_IDX_SIZE(chr->pilot.enemies_ex_unranked) * sizeof(int));
+    memset(chr->enemy_rank_to_index, -1, ENEMY_COUNT_TO_RANK_IDX_SIZE(chr->pilot.enemies_ex_unranked) * sizeof(int));
     for(int i = 0; i < chr->pilot.enemies_ex_unranked; i++) {
         chr->enemy_rank_to_index[chr->enemies[i]->pilot.rank] = i;
     }
@@ -66,7 +66,7 @@ void sd_chr_from_trn(sd_chr_file *chr, const sd_tournament_file *trn, const sd_p
     chr->pilot.enemies_ex_unranked = ranked;
     chr->pilot.rank = ranked + 1;
     chr->enemy_rank_to_index =
-        omf_calloc(ENEMY_RANK_TO_IDX_SIZE(trn->enemy_count), sizeof(chr->enemy_rank_to_index[0]));
+        omf_calloc(ENEMY_COUNT_TO_RANK_IDX_SIZE(trn->enemy_count), sizeof(chr->enemy_rank_to_index[0]));
     rebuild_enemy_rank_index(chr);
 
     // Scale the tournament enemies depending on how rich or poor the pilot is
@@ -213,7 +213,8 @@ int sd_chr_load(sd_chr_file *chr, const path *filename) {
             }
         }
     }
-    chr->enemy_rank_to_index = omf_calloc(ENEMY_RANK_TO_IDX_SIZE(trn.enemy_count), sizeof(chr->enemy_rank_to_index[0]));
+    chr->enemy_rank_to_index =
+        omf_calloc(ENEMY_COUNT_TO_RANK_IDX_SIZE(trn.enemy_count), sizeof(chr->enemy_rank_to_index[0]));
     rebuild_enemy_rank_index(chr);
 
     sd_pic_free(&pic);
