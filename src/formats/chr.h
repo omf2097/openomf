@@ -17,9 +17,9 @@
 #include "formats/tournament.h"
 #include "utils/str.h"
 
-#define MAX_CHR_ENEMIES 256                 ///< Maximum amount of enemies for a CHR file.
-#define ENEMY_RANK_TO_IDX_SIZE(s) ((s) + 2) ///< Ranked enemies + unused player and 0 rank.
-#define SD_CHR_CUTSCENE_TEXT_COUNT 10       ///< Number of cutscene dialog text pages.
+#define MAX_CHR_ENEMIES 256                       ///< Maximum amount of enemies for a CHR file.
+#define ENEMY_COUNT_TO_RANK_IDX_SIZE(s) ((s) + 2) ///< Ranked enemies + unused player and 0 rank.
+#define SD_CHR_CUTSCENE_TEXT_COUNT 10             ///< Number of cutscene dialog text pages.
 
 /** @brief CHR enemy state entry
  *
