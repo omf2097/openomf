@@ -6,6 +6,7 @@
 #include "game/gui/gui.h"
 #include "game/utils/settings.h"
 #include "utils/allocator.h"
+#include "utils/log.h"
 #include "video/video.h"
 
 typedef struct {
@@ -15,45 +16,44 @@ typedef struct {
     component *timeout_label;
 } video_menu_confirm_data;
 
-void video_confirm_ok_clicked(component *c, void *userdata) {
+static void video_confirm_ok_clicked(component *c, void *userdata) {
     menu_finish(component_get_parent(c));
 
     video_menu_confirm_data *local = userdata;
     *local->old_video_settings = settings_get()->video;
 }
 
-void video_confirm_cancel_clicked(component *c, void *userdata) {
-    video_menu_confirm_data *local = userdata;
+static void video_confirm_cancel_clicked(component *c, void *userdata) {
+    const video_menu_confirm_data *local = userdata;
     settings_video *v = &settings_get()->video;
-    bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings->renderer) != 0;
+    const bool render_plugin_changed = strcmp(v->renderer, local->old_video_settings->renderer) != 0;
     *v = *local->old_video_settings;
+    const video_mode mode = video_mode_from_settings(v);
     if(render_plugin_changed) {
         video_close();
-        video_init(v->renderer, v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit,
-                   v->fb_scale, v->scaling_mode);
+        video_init(v->renderer, &mode);
     } else {
-        video_reinit(v->screen_w, v->screen_h, v->fullscreen, v->vsync, v->aspect, v->framerate_limit, v->fb_scale,
-                     v->scaling_mode);
+        video_reinit(&mode);
     }
 
     // Finish the menu
     menu_finish(component_get_parent(c));
 }
 
-void menu_video_confirm_free(component *c) {
+static void menu_video_confirm_free(component *c) {
     video_menu_confirm_data *local = menu_get_userdata(c);
     omf_free(local);
     menu_set_userdata(c, local);
 }
 
-void menu_video_confirm_update(component *c) {
+static void menu_video_confirm_update(component *c) {
     video_menu_confirm_data *local = menu_get_userdata(c);
     char buf[32];
     snprintf(buf, 32, "CANCELLING IN %d", local->video_accept_secs);
     label_set_text(local->timeout_label, buf);
 }
 
-void menu_video_confirm_tick(component *c) {
+static void menu_video_confirm_tick(component *c) {
     video_menu_confirm_data *local = menu_get_userdata(c);
     if(difftime(time(NULL), local->video_accept_timer) >= 1.0) {
         time(&local->video_accept_timer);
@@ -87,4 +87,24 @@ component *menu_video_confirm_create(scene *s, settings_video *old_settings) {
 
     menu_video_confirm_update(menu);
     return menu;
+}
+
+void menu_video_confirm_apply(component *menu, scene *s, settings_video *old_settings) {
+    const settings_video *v = &settings_get()->video;
+    const bool render_plugin_changed = strcmp(v->renderer, old_settings->renderer) != 0;
+    const video_mode old_mode = video_mode_from_settings(old_settings);
+    const video_mode new_mode = video_mode_from_settings(v);
+    if(render_plugin_changed) {
+        video_close();
+        video_init(v->renderer, &new_mode);
+        menu_set_submenu(menu, menu_video_confirm_create(s, old_settings));
+    } else if(!video_mode_equal(&old_mode, &new_mode)) {
+        if(!video_reinit(&new_mode)) {
+            // Still ask; cancelling or letting the dialog time out goes back to the old settings.
+            log_warn("Some video settings could not be applied.");
+        }
+        menu_set_submenu(menu, menu_video_confirm_create(s, old_settings));
+    } else {
+        menu_finish(menu);
+    }
 }

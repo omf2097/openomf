@@ -42,12 +42,14 @@ typedef struct {
 
 typedef struct {
     char renderer[16];
+    int display;
     int screen_w;
     int screen_h;
     int framerate_limit;
     int vsync;
     int aspect;
-    int fullscreen;
+    int fs_mode;
+    int refresh_rate;
     int scaling;
     int scaling_mode;
     int instant_console;

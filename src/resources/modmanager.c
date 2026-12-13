@@ -35,32 +35,6 @@
         struct_field = new_value;                                                                                      \
     }
 
-// find the next lowest integer multiple of the original screen size
-// This is used to locate appropriate sprites
-int find_scale_factor(void) {
-    settings *setting = settings_get();
-    int resolution_scale = 1;
-    switch((int)(floor(setting->video.screen_w / 320.0))) {
-        case 1:
-            resolution_scale = 1;
-            break;
-        case 2:
-        case 3:
-            resolution_scale = 2;
-            break;
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            resolution_scale = 4;
-            break;
-        default:
-            resolution_scale = 8;
-            break;
-    }
-    return min2(resolution_scale, setting->video.fb_scale);
-}
-
 static hashmap mod_resources;
 static bool mods_allowed = true;
 
@@ -563,7 +537,7 @@ bool modmanager_get_sprite(animation_source source, str *name, int animation, in
     }
     str filename;
 
-    int scale = find_scale_factor();
+    const int scale = settings_get()->video.fb_scale;
 
     bool found = false;
 
