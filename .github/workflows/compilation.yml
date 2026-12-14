@@ -216,8 +216,8 @@ jobs:
   # -----------------------------------------------------------------------------------------------
   build_macos-arm:
     needs: [unittest, windows_units]
-    name: Build macos-15
-    runs-on: macos-15
+    name: Build macos-26
+    runs-on: macos-26
     steps:
     - uses: actions/checkout@v7
       with:
