@@ -151,10 +151,6 @@ void melee_free(scene *scene) {
     object_free(&local->player2_placeholder);
     object_free(&local->unselected_pilot_portraits);
     object_free(&local->unselected_har_portraits);
-    animation *unselected_portraits = local->unselected_har_portraits_remapped.cur_animation;
-    // The unselected portraits animation is external
-    animation_free(unselected_portraits);
-    omf_free(unselected_portraits);
     object_free(&local->unselected_har_portraits_remapped);
     object_free(&local->big_portrait_1);
     if(player2->selectable) {
@@ -944,6 +940,7 @@ static void load_har_portraits(scene *scene, melee_local *local) {
     surface_convert_har_to_grayscale(sheet_remapped->data, 8);
     object_create_static(&local->unselected_har_portraits_remapped, scene->gs);
     object_set_animation(&local->unselected_har_portraits_remapped, har_portaits_remapped);
+    object_set_animation_owner(&local->unselected_har_portraits_remapped, OWNER_OBJECT);
     object_select_sprite(&local->unselected_har_portraits_remapped, 0);
 }
 
