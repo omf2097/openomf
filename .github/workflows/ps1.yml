@@ -1,0 +1,65 @@
+name: PS1
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  ps1:
+    name: PS1
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.head_ref, 'ps1')
+    runs-on: ubuntu-24.04
+    env:
+      PSN00BSDK_DIR: ${{ github.workspace }}/sdk/psn00bsdk
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build
+
+      - name: Cache PSn00bSDK
+        id: cache-ps1-tools
+        uses: actions/cache@v6
+        with:
+          path: sdk
+          key: ps1-toolchain-v0.24
+
+      - name: Download PSn00bSDK
+        if: steps.cache-ps1-tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$PSN00BSDK_DIR"
+          curl -fL "https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/PSn00bSDK-0.24-Linux.zip" -o /tmp/psn00bsdk.zip
+          curl -fL "https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/gcc-mipsel-none-elf-12.3.0-linux.zip" -o /tmp/gcc-mips.zip
+          unzip -q /tmp/psn00bsdk.zip -d "$PSN00BSDK_DIR"
+          unzip -q -o /tmp/gcc-mips.zip -d "$PSN00BSDK_DIR"
+
+      - name: Configure PS1
+        continue-on-error: true
+        run: |
+          export PATH="$PSN00BSDK_DIR/bin:$PSN00BSDK_DIR/PSn00bSDK-0.24-Linux/bin:$PATH"
+          cmake -S . -B build/ps1 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$PSN00BSDK_DIR/PSn00bSDK-0.24-Linux/lib/libpsn00b/cmake/sdk.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_MODMANAGER=OFF \
+            -DBUILD_LANGUAGES=OFF \
+            -DUSE_ARGTABLE=OFF \
+            -DUSE_CONFUSE=OFF \
+            -DUSE_LIBPNG=OFF \
+            -DUSE_MINIUPNPC=OFF \
+            -DUSE_NATPMP=OFF \
+            -DUSE_OPUSFILE=OFF \
+            -DUSE_TOOLS=OFF \
+            -DUSE_ZIP=OFF \
+            -DOMF_AUDIO_BACKENDS=null \
+            -DOMF_VIDEO_RENDERERS=null \
+            -DOMF_STRIP_GNU_BINARIES=OFF
+
+      - name: Build PS1
+        continue-on-error: true
+        run: cmake --build build/ps1 --parallel "$(nproc)"
