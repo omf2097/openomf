@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <png.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
