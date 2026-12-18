@@ -253,6 +253,39 @@ void arena_screengrab_winner(scene *sc) {
     }
 }
 
+void load_fire_ice_fight(scene *sc) {
+    game_state *gs = sc->gs;
+
+    game_player *player = game_state_get_player(gs, 0);
+    chr_score *score = game_player_get_score(player);
+    game_player *opponent = game_state_get_player(gs, 1);
+    sd_pilot *pilot = game_player_get_pilot(opponent);
+
+    switch(game_state_get_secret(gs)) {
+        case 1:
+            pilot->har_id = 5;
+            pilot->enhancements[5] = 3;
+            pilot->agility = 26;
+            pilot->power = 24;
+            pilot->endurance_level = 30;
+            str_set_c(&pilot->name, lang_get(189));
+            score->secret_multiplier = 5;
+            break;
+        case 2:
+            pilot->har_id = 1;
+            pilot->enhancements[1] = 3;
+            pilot->agility = 30;
+            pilot->power = 30;
+            pilot->endurance_level = 33;
+            str_set_c(&pilot->name, lang_get(190));
+            score->secret_multiplier = 50;
+            break;
+        default:;
+    }
+
+    game_state_swap_scene(gs, SCENE_ARENA3);
+}
+
 static void arena_end(scene *sc) {
     game_state *gs = sc->gs;
     if(is_rec_playback(gs)) {
@@ -318,7 +351,9 @@ static void arena_end(scene *sc) {
     player_loser->pilot->losses++;
 
     // Switch scene
-    if(is_singleplayer(gs) || is_tournament(gs) || is_demoplay(gs)) {
+    if(scene->go_to_secret_level) {
+        load_fire_ice_fight(sc);
+    } else if(is_singleplayer(gs) || is_tournament(gs) || is_demoplay(gs)) {
         game_player *p1 = game_state_get_player(gs, 0);
         game_player *p2 = game_state_get_player(gs, 1);
         har *p1_har = object_get_userdata(game_state_find_object(gs, game_player_get_har_obj_id(p1)));
@@ -746,6 +781,9 @@ void arena_har_defeat_hook(int loser_player_id, scene *scene) {
                 // major go boom
                 loser_har->custom_defeat_animation = 47;
             }
+            if(game_state_get_secret(gs)) {
+                game_state_set_fire_defeated(gs);
+            }
         }
     } else {
         // can't do scrap/destruct except on final round
@@ -1030,10 +1068,17 @@ int arena_handle_events(scene *scene, game_player *player, ctrl_event *i) {
 void arena_spawn_hazard(scene *scene) {
     iterator it;
     hashmap_iter_begin(&scene->bk_data->infos, &it);
-    hashmap_pair *pair = NULL;
+    hashmap_pair *pair;
+
+    if(scene->id == SCENE_ARENA3) {
+        // Do not spawn fire orb during fire/ice or after fire is defeated
+        if(game_state_get_secret(scene->gs) || scene->gs->fire_defeated) {
+            return;
+        }
+    }
 
     foreach(it, pair) {
-        bk_info *info = (bk_info *)pair->value;
+        bk_info *info = pair->value;
         if(info->probability > 1) {
             if(random_int(&scene->gs->rand, info->probability) == 1) {
                 // TODO don't spawn it if we already have this animation running
@@ -1261,6 +1306,11 @@ void arena_dynamic_tick(scene *scene, int paused) {
             hars[i] = obj_har[i]->userdata;
         }
 
+        // Secret handling
+        if(player_frame_isset(obj_har[0], TAG_B2) || player_frame_isset(obj_har[1], TAG_B2)) {
+            arena_destroy_pit_grate(scene);
+        }
+
         push_players(scene, game_state_get_player(scene->gs, 0), game_state_get_player(scene->gs, 1));
 
         local->state_ticks++;
@@ -1343,13 +1393,6 @@ void arena_dynamic_tick(scene *scene, int paused) {
                         arena_reset(scene);
                     }
                 }
-            }
-        }
-
-        // Secret handling
-        if(player_frame_isset(obj_har[0], TAG_B2) || player_frame_isset(obj_har[1], TAG_B2)) {
-            if(game_state_get_secret(gs) < 2) {
-                arena_activate_secret(scene);
             }
         }
 
@@ -1631,9 +1674,17 @@ static void arena_startup(scene *scene, int id, int *m_load, int *m_repeat) {
             case 2:
             case 3:
             case 4:
-                *m_load = 1;
-                *m_repeat = 1;
+                if(!scene->gs->fire_defeated) {
+                    *m_load = 1;
+                    *m_repeat = 1;
+                }
                 return;
+                // Load the broken ceiling
+            case 5:
+                if(game_state_get_secret(scene->gs)) {
+                    *m_load = 1;
+                    *m_repeat = 1;
+                }
         }
     }
 }
@@ -1692,16 +1743,45 @@ void arena_clone_free(scene *scene) {
     omf_free(local);
 }
 
-void arena_activate_secret(scene *scene) {
-    if(!is_singleplayer(scene->gs) || is_tournament(scene->gs)) {
+bool arena_can_perform_fire_ice(const scene *scene) {
+    if(!is_singleplayer(scene->gs) || is_tournament(scene->gs) || scene->id != SCENE_ARENA3) {
+        return false;
+    }
+
+    if(!game_state_get_secret(scene->gs) && scene->gs->fire_defeated) {
+        return false;
+    }
+
+    if(settings_get()->gameplay.difficulty < CHAMPION) {
+        return false;
+    }
+
+    if(settings_get()->gameplay.difficulty <= DEADLY && game_state_get_secret(scene->gs) == 1) {
+        return false;
+    }
+
+    if(game_state_get_secret(scene->gs) >= 2) {
+        return false;
+    }
+
+    return true;
+}
+
+void arena_trigger_fire_ice(scene *scene) {
+    game_state_advance_secret(scene->gs);
+    scene->go_to_secret_level = true;
+}
+
+void arena_destroy_pit_grate(scene *scene) {
+    if(!arena_can_perform_fire_ice(scene)) {
         return;
     }
 
-    if(scene->id == SCENE_ARENA3 && !scene->secret_activated) {
+    if(scene->id == SCENE_ARENA3 && !scene->pit_grate_destroyed) {
         bk_info *info = bk_get_info(scene->bk_data, 12);
         if(info) {
             log_debug("Activating secret!");
-            scene->secret_activated = true;
+            scene->pit_grate_destroyed = true;
             object *obj = omf_calloc(1, sizeof(object));
             object_create(obj, scene->gs, info->ani.start_pos, vec2pt_create(0, 0));
             object_set_stl(obj, scene->bk_data->sound_translation_table);
@@ -1715,8 +1795,8 @@ void arena_activate_secret(scene *scene) {
     }
 }
 
-bool arena_secret_activated(const scene *scene) {
-    return scene->secret_activated;
+bool arena_pit_grate_destroyed(const scene *scene) {
+    return scene->pit_grate_destroyed;
 }
 
 int arena_create(scene *scene) {
@@ -1777,7 +1857,6 @@ int arena_create(scene *scene) {
     local->over = 0;
     local->winner = 0;
 
-    // TODO: Fire & Ice will need to set the arena palette
     unsigned pal_index = 0;
     if(is_rec_playback(scene->gs)) {
         // use palette index from rec
@@ -1786,11 +1865,13 @@ int arena_create(scene *scene) {
         // When playing the desert arena in Tournament mode,
         // pick a random palette to change the time of day.
         pal_index = rand_int(vector_size(&scene->bk_data->palettes));
+    } else if(scene->bk_data->file_id == 64) {
+        pal_index = game_state_get_secret(scene->gs);
     }
 
     // 0 is selected by default, so nothing to do if we hit that.
     if(pal_index > 0 && pal_index < vector_size(&scene->bk_data->palettes)) {
-        vga_state_set_base_palette_from_range(bk_get_palette(scene->bk_data, pal_index), 0x60, 0x60, 0x40);
+        vga_state_set_base_palette_from_range(bk_get_palette(scene->bk_data, pal_index), 0x30, 0x30, 0x70);
     }
 
     // Initial har data
@@ -1812,7 +1893,9 @@ int arena_create(scene *scene) {
         object *obj = omf_calloc(1, sizeof(object));
 
         // load the player's colors into the palette
-        palette_load_player_colors(&player->pilot->palette, i);
+        if(i == 0 || scene->bk_data->file_id != 64 || game_state_get_secret(scene->gs) == 0) {
+            palette_load_player_colors(&player->pilot->palette, i);
+        }
 
         // Create object and specialize it as HAR.
         // Errors are unlikely here, but check anyway.
@@ -2153,6 +2236,25 @@ int arena_create(scene *scene) {
         extra_data[0] = REC_LOOKUP10_SETRANDOM_BYTE;
         memcpy(extra_data + 4, &seed, sizeof(seed));
         sd_rec_insert_action_at_tick(scene->gs->rec, &mv);
+    }
+
+    if(scene->id == SCENE_ARENA3) {
+        if((!game_state_get_secret(scene->gs) && scene->gs->fire_defeated) ||
+           (game_state_get_secret(scene->gs) && !arena_can_perform_fire_ice(scene))) {
+            bk_info *info = bk_get_info(scene->bk_data, 5);
+            if(info) {
+                object *obj = omf_calloc(1, sizeof(object));
+                object_create(obj, scene->gs, info->ani.start_pos, vec2pt_create(0, 0));
+                object_set_animation(obj, &info->ani);
+                object_set_custom_string(obj, "B1");
+                object_set_repeat(obj, 1);
+                player_init_spawned(obj);
+                if(game_state_add_object(scene->gs, obj, RENDER_LAYER_BOTTOM, 1, 0) != 0) {
+                    object_free(obj);
+                    omf_free(obj);
+                }
+            }
+        }
     }
 
     // All done!

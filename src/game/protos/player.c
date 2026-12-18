@@ -11,6 +11,7 @@
 #include "game/protos/object.h"
 #include "game/protos/player.h"
 #include "game/protos/scene.h"
+#include "game/scenes/arena.h"
 #include "resources/ids.h"
 #include "utils/log.h"
 #include "utils/miscmath.h"
@@ -260,7 +261,7 @@ void player_run_apply(object *obj) {
         player_clear_frame(obj);
 
         if(script_is_tag_set_by_id(frame, TAG_B1)) {
-            game_state_advance_secret(obj->gs);
+            arena_trigger_fire_ice(obj->gs->sc);
         }
 
         if(script_is_tag_set_by_id(frame, TAG_AC)) {
