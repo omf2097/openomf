@@ -3,8 +3,7 @@
 #include "game/scenes/lobby.h"
 #include "game/scenes/mainmenu/menu_connect.h"
 #include "game/scenes/mainmenu/menu_listen.h"
-
-#include <enet/enet.h>
+#include "vendored/enet/enet.h"
 
 bool netplay_enabled(void) {
     return true;
