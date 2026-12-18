@@ -241,6 +241,7 @@ void chr_score_victory(chr_score *score, int health) {
     if(health == 100) {
         int len = snprintf(tmp, 64, "perfect round ");
         int points = DESTRUCTION * chr_score_get_difficulty_multiplier(score);
+        points *= score->secret_multiplier;
         score_format(points, tmp + len, 64 - len);
         // XXX hardcode the y coordinate for now
         chr_score_add(score, tmp, points, vec2i_create(160, 100), 1.0f);
@@ -248,6 +249,7 @@ void chr_score_victory(chr_score *score, int health) {
 
     int len = snprintf(tmp, 64, "vitality ");
     int points = truncf((DESTRUCTION * chr_score_get_difficulty_multiplier(score)) * (health / 100.0f));
+    points *= score->secret_multiplier;
     score_format(points, tmp + len, 64 - len);
     // XXX hardcode the y coordinate for now
     chr_score_add(score, tmp, points, vec2i_create(160, 100), 1.0f);
@@ -268,6 +270,7 @@ void chr_score_done(chr_score *score) {
         if(score->destruction) {
             int len = snprintf(text, 64, "destruction bonus ");
             int points = DESTRUCTION * chr_score_get_difficulty_multiplier(score);
+            points *= score->secret_multiplier;
             score_format(points, text + len, 64 - len);
             // XXX hardcode the y coordinate for now
             chr_score_add(score, text, points, vec2i_create(160, 100), 1.0f);
@@ -275,6 +278,7 @@ void chr_score_done(chr_score *score) {
         } else if(score->scrap) {
             int len = snprintf(text, 64, "scrap bonus ");
             int points = SCRAP * chr_score_get_difficulty_multiplier(score);
+            points *= score->secret_multiplier;
             score_format(points, text + len, 64 - len);
             // XXX hardcode the y coordinate for now
             chr_score_add(score, text, points, vec2i_create(160, 100), 1.0f);
