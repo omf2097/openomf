@@ -3,7 +3,7 @@
 
 #include "controller/controller.h"
 
-#include <enet/enet.h>
+#include "vendored/enet/enet.h"
 
 void spec_controller_create(controller *ctrl, int player, ENetHost *host, ENetPeer *lobby, hashmap *events);
 void spec_controller_free(controller *ctrl);

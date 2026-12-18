@@ -1,4 +1,3 @@
-#include <enet/enet.h>
 #include <time.h>
 
 #include "controller/net_controller.h"
@@ -12,6 +11,7 @@
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
 #include "utils/log.h"
+#include "vendored/enet/enet.h"
 
 typedef struct {
     time_t connect_start;

@@ -1,4 +1,3 @@
-#include <enet/enet.h>
 #include <time.h>
 
 #include "controller/net_controller.h"
@@ -11,6 +10,7 @@
 #include "game/utils/settings.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
+#include "vendored/enet/enet.h"
 
 typedef struct {
     ENetHost *host;
