@@ -59,9 +59,6 @@ endif()
 if(USE_LIBPNG)
     list(APPEND VCPKG_MANIFEST_FEATURES libpng)
 endif()
-if(ENABLE_NETPLAY)
-    list(APPEND VCPKG_MANIFEST_FEATURES enet)
-endif()
 
 if(USE_TOOLS AND NOT USE_ARGTABLE)
     message(FATAL_ERROR "Cannot USE_TOOLS without USE_ARGTABLE.\n Please either turn tools off by setting USE_TOOLS=OFF or enable the argtable dependency with USE_ARGTABLE=ON")
@@ -225,6 +222,7 @@ if(NOT ENABLE_NETPLAY)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_listen\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_connect\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/vendored/enet/enet\\.c$")
 else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay_stub\\.c$")
 endif()
@@ -315,9 +313,6 @@ target_compile_definitions(openomf_core PUBLIC
 omf_target_precompile_headers(openomf_core PUBLIC
     "<SDL.h>"
 )
-if(ENABLE_NETPLAY)
-    omf_target_precompile_headers(openomf_core PUBLIC "<enet/enet.h>")
-endif()
 if(OMF_USE_OPENGL_RENDERER)
     omf_target_precompile_headers(openomf_core PUBLIC "<epoxy/gl.h>")
 endif()
@@ -328,8 +323,14 @@ if(CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
         PROPERTIES COMPILE_OPTIONS "-Wno-format-nonliteral"
     )
 endif()
+if(ENABLE_NETPLAY AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+    set_source_files_properties("${CMAKE_SOURCE_DIR}/src/vendored/enet/enet.c"
+        PROPERTIES COMPILE_OPTIONS "-Wno-strict-prototypes;-Wno-pedantic"
+    )
+endif()
+
 # TODO: remove SDL2 from our (public) headers
-# Until then, propagate its include paths to consumers of the shared PCH.
+# Until then, propagate their include paths to consumers of the shared PCH.
 target_link_libraries(openomf_core PUBLIC openomf::SDL2)
 target_link_libraries(openomf_core PRIVATE openomf::xmp)
 
