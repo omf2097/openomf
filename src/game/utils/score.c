@@ -73,6 +73,7 @@ void chr_score_create(chr_score *score) {
     score->x = 0;
     score->y = 0;
     score->direction = OBJECT_FACE_RIGHT;
+    score->secret_multiplier = 1;
     score->multipliers = std_multipliers;
     score->total = create_text_obj("0");
     list_create(&score->texts);
@@ -223,6 +224,7 @@ void chr_score_add(chr_score *score, char *text, int points, vec2i pos, float po
 
 void chr_score_hit(chr_score *score, int points) {
     points = points * chr_score_get_difficulty_multiplier(score);
+    points *= score->secret_multiplier;
     score->score += points;
     score->consecutive_hits++;
     score->consecutive_hit_score += points;

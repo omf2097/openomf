@@ -2231,7 +2231,7 @@ bool is_move_chain_allowed(object *obj, af_move *move) {
     }
 
     if(move->pos_constraints & POS_FIRE_ICE_ALLOWED && move->pos_constraints & POS_OPP_FIRE_ICE_DESTRUCT &&
-       !arena_secret_activated(obj->gs->sc)) {
+       !arena_can_perform_fire_ice(obj->gs->sc)) {
         allowed = false;
     }
 

@@ -1447,8 +1447,16 @@ void game_state_advance_secret(game_state *gs) {
     gs->fire_ice_progress++;
 }
 
+void game_state_reset_secret(game_state *gs) {
+    gs->fire_ice_progress = 0;
+}
+
 int game_state_get_secret(const game_state *gs) {
     return gs->fire_ice_progress;
+}
+
+void game_state_set_fire_defeated(game_state *gs) {
+    gs->fire_defeated = true;
 }
 
 bool game_state_hars_are_alive(game_state *gs) {

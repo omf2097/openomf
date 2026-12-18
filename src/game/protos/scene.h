@@ -37,7 +37,8 @@ struct scene_t {
     struct script_cache *script_cache;
     void *userdata;
     int static_ticks_since_start;
-    bool secret_activated;
+    bool go_to_secret_level;
+    bool pit_grate_destroyed;
 
     scene_free_cb free;
     scene_event_cb event;

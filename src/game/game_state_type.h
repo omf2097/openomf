@@ -78,6 +78,7 @@ typedef struct game_state_t {
 
     // Fire/Ice
     int fire_ice_progress;
+    bool fire_defeated;
 
     // For momentary game speed switches
     int speed_slowdown_previous;

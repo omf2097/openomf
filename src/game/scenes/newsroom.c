@@ -264,7 +264,8 @@ void newsroom_input_tick(scene *scene) {
                             dialog_show(&local->accept_challenge_dialog, 1);
                         }
                     } else if((local->screen >= 2 && !local->champion) || local->screen >= 3) {
-                        if(local->won || p1->chr) {
+                        // player cannot retry the fire/ice fight, treated as a victory
+                        if(local->won || p1->chr || game_state_get_secret(scene->gs)) {
                             // pick a new player
                             if(p1->chr) {
                                 // clear the opponent as a signal to display plug on the VS
@@ -320,6 +321,7 @@ void newsroom_input_tick(scene *scene) {
                             } else {
                                 game_state_set_next(scene->gs, SCENE_VS);
                             }
+                            game_state_reset_secret(scene->gs);
                         } else {
                             dialog_show(&local->continue_dialog, 1);
                         }
