@@ -132,7 +132,7 @@ static bool hunt_renderer_by_name(const char *try_name) {
 static bool find_best_renderer(void) {
     for(int best = 0; best < renderer_count; best++) {
         if(available_renderers[best].availability == RENDERER_HEALTHY) {
-            available_renderers[0].set_callbacks(&current_renderer);
+            available_renderers[best].set_callbacks(&current_renderer);
             return true;
         }
     }
