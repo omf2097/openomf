@@ -2240,7 +2240,7 @@ int arena_create(scene *scene) {
 
     if(scene->id == SCENE_ARENA3) {
         if((!game_state_get_secret(scene->gs) && scene->gs->fire_defeated) ||
-            (game_state_get_secret(scene->gs) && !arena_can_perform_fire_ice(scene))) {
+           (game_state_get_secret(scene->gs) && !arena_can_perform_fire_ice(scene))) {
             bk_info *info = bk_get_info(scene->bk_data, 5);
             if(info) {
                 object *obj = omf_calloc(1, sizeof(object));
