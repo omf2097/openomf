@@ -27,6 +27,7 @@ if(MIN_LIB_BUILD)
     set(USE_ARGTABLE OFF)
     set(USE_CONFUSE OFF)
     set(USE_ZIP OFF)
+    set(USE_LIBPNG OFF)
     # turn off features that rely on these 3rd party deps
     set(USE_TOOLS OFF)
     set(BUILD_LANGUAGES OFF)
