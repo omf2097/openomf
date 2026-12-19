@@ -1,14 +1,13 @@
 #include "resources/resource_paths.h"
 
+#include "platform/path.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
 #include "utils/path.h"
 #include "utils/vector.h"
 
-#include <SDL.h>
-
-#define SDL_ORGANISATION_NAME ""
-#define SDL_PROJECT_NAME "OpenOMF"
+#define OMF_ORGANISATION_NAME ""
+#define OMF_PROJECT_NAME "OpenOMF"
 
 #define OPENOMF_STATE_PATH "OPENOMF_STATE_PATH"
 #define OPENOMF_CONFIG_PATH "OPENOMF_CONFIG_PATH"
@@ -27,30 +26,10 @@ static path resource_dir = {0};
 static path config_dir = {0};
 static path state_dir = {0};
 
-static bool base_path(str *dst) {
-    char *sdl_env = SDL_GetBasePath();
-    if(sdl_env) {
-        str_from_c(dst, sdl_env);
-        SDL_free(sdl_env);
-        return true;
-    }
-    return false;
-}
-
 static bool env_str(str *dst, const char *name) {
     const char *env_path = getenv(name);
     if(env_path) {
         str_from_c(dst, env_path);
-        return true;
-    }
-    return false;
-}
-
-static bool sdl_env(str *dst) {
-    char *sdl_env = SDL_GetPrefPath(SDL_ORGANISATION_NAME, SDL_PROJECT_NAME);
-    if(sdl_env) {
-        str_from_c(dst, sdl_env);
-        SDL_free(sdl_env);
         return true;
     }
     return false;
@@ -74,7 +53,7 @@ static bool find_writeable_path(path *dst, const char *own_env_name, const char 
     if(env_str(&tmp, xdg_env_name)) {
         goto ok;
     }
-    if(sdl_env(&tmp)) {
+    if(omf_get_pref_path(&tmp, OMF_ORGANISATION_NAME, OMF_PROJECT_NAME)) {
         goto ok;
     }
     return false;
@@ -131,7 +110,7 @@ static bool find_resource_path(path *dst) {
         }
         str_free(&tmp);
     }
-    if(base_path(&tmp)) {
+    if(omf_get_base_path(&tmp)) {
         // Check the base path. This may work in windows build sand when in dev mode.
         if(scan_potential_resource_dirs(dst, &tmp, "resources/openomf.bk", "/")) {
             log_debug("Resources found in base directory: %s", path_c(dst));
@@ -140,7 +119,7 @@ static bool find_resource_path(path *dst) {
         str_free(&tmp);
     }
 #if defined(__APPLE__)
-    if(base_path(&tmp)) {
+    if(omf_get_base_path(&tmp)) {
         // App bundles keep read-only resources outside Contents/MacOS.
         str_append_c(&tmp, "../Resources/openomf");
         if(scan_potential_resource_dirs(dst, &tmp, "resources/openomf.bk", "/")) {
