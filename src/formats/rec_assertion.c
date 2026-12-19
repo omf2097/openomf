@@ -150,9 +150,9 @@ bool encode_assertion(const rec_assertion *assertion, uint8_t *buffer) {
     return true;
 }
 
-static const char *attr_name[] = {"X Position",        "Y Position",   "X Velocity",  "Y Velocity",
-                                  "State ID",          "Animation ID", "Health",      "Stamina",
-                                  "Opponent Distance", "Direction",    "ATTR_INVALID"};
+static const char *attr_name[] = {"X Position",        "Y Position",   "X Velocity", "Y Velocity",
+                                  "State ID",          "Animation ID", "Health",     "Stamina",
+                                  "Opponent Distance", "Direction",    "RNG Seed",   "ATTR_INVALID"};
 rec_har_attr rec_assertion_get_har_attr(const char *key) {
     if(strcmp(key, "xpos") == 0) {
         return ATTR_X_POS;
@@ -174,6 +174,8 @@ rec_har_attr rec_assertion_get_har_attr(const char *key) {
         return ATTR_OPPONENT_DISTANCE;
     } else if(strcmp(key, "dir") == 0) {
         return ATTR_DIRECTION;
+    } else if(strcmp(key, "rng") == 0) {
+        return ATTR_RANDOM_SEED;
     }
 
     return ATTR_INVALID;

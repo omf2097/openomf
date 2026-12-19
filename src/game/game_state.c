@@ -132,6 +132,8 @@ int game_state_get_assertion_operand(const rec_assertion_operand *op, game_state
         }
         case ATTR_DIRECTION:
             return object_get_direction(obj);
+        case ATTR_RANDOM_SEED:
+            return (int16_t)random_get_seed(&gs->rand);
         default:
             break;
     }
