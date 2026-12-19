@@ -510,6 +510,13 @@ if(USE_TIDY)
     foreach(TARGET ${TOOL_TARGET_NAMES})
         set_target_properties(${TARGET} PROPERTIES C_CLANG_TIDY "clang-tidy")
     endforeach()
+    foreach(SRC_FILE ${OPENOMF_SRC})
+        if(SRC_FILE MATCHES "^src/vendored/")
+            set_source_files_properties("${CMAKE_SOURCE_DIR}/${SRC_FILE}"
+                PROPERTIES SKIP_LINTING ON
+            )
+        endif()
+    endforeach()
     message(STATUS "Development: clang-tidy enabled")
 else()
     message(STATUS "Development: clang-tidy disabled")
