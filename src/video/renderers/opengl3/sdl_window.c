@@ -1,6 +1,7 @@
 #include "video/renderers/opengl3/sdl_window.h"
 #include "game/utils/version.h"
 #include "utils/log.h"
+#include "video/video.h"
 
 #include <epoxy/gl.h>
 #include <stdio.h>
@@ -270,4 +271,31 @@ bool set_vsync(bool enable) {
     }
     // We're out of fallbacks to give -- fail.
     return false;
+}
+
+int sdl_get_display_count(void) {
+    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
+        return 1;
+    }
+    const int count = SDL_GetNumVideoDisplays();
+    return count > 0 ? count : 1;
+}
+
+const char *sdl_get_display_name(int display) {
+    const char *name = SDL_WasInit(SDL_INIT_VIDEO) ? SDL_GetDisplayName(display) : NULL;
+    return name != NULL ? name : "Unknown";
+}
+
+void sdl_get_display_modes(int display, vector *modes) {
+    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
+        return;
+    }
+    SDL_DisplayMode sdl_mode;
+    for(int i = 0; i < SDL_GetNumDisplayModes(display); i++) {
+        if(SDL_GetDisplayMode(display, i, &sdl_mode) != 0 || sdl_mode.w < NATIVE_W || sdl_mode.h < NATIVE_H) {
+            continue;
+        }
+        const video_display_mode mode = {sdl_mode.w, sdl_mode.h, sdl_mode.refresh_rate};
+        vector_append(modes, &mode);
+    }
 }

@@ -1,5 +1,4 @@
 #include "utils/rect.h"
-#include <SDL.h>
 #include <assert.h>
 
 #include "utils/c_array_util.h"
@@ -212,16 +211,11 @@ const video_mode *video_get_mode(void) {
 }
 
 int video_get_display_count(void) {
-    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
-        return 1;
-    }
-    const int count = SDL_GetNumVideoDisplays();
-    return count > 0 ? count : 1;
+    return current_renderer.get_display_count();
 }
 
 const char *video_get_display_name(int display) {
-    const char *name = SDL_WasInit(SDL_INIT_VIDEO) ? SDL_GetDisplayName(display) : NULL;
-    return name != NULL ? name : "Unknown";
+    return current_renderer.get_display_name(display);
 }
 
 static int compare_display_modes(const void *a, const void *b) {
@@ -246,19 +240,19 @@ static bool has_display_mode(const vector *modes, const video_display_mode *mode
 }
 
 void video_get_display_modes(int display, vector *modes) {
-    if(!SDL_WasInit(SDL_INIT_VIDEO)) {
-        return;
-    }
-    SDL_DisplayMode sdl_mode;
-    for(int i = 0; i < SDL_GetNumDisplayModes(display); i++) {
-        if(SDL_GetDisplayMode(display, i, &sdl_mode) != 0 || sdl_mode.w < NATIVE_W || sdl_mode.h < NATIVE_H) {
-            continue;
+    vector raw_modes;
+    vector_create(&raw_modes, sizeof(video_display_mode));
+    current_renderer.get_display_modes(display, &raw_modes);
+
+    iterator it;
+    const video_display_mode *mode;
+    vector_iter_begin(&raw_modes, &it);
+    foreach(it, mode) {
+        if(!has_display_mode(modes, mode)) {
+            vector_append(modes, mode);
         }
-        const video_display_mode mode = {sdl_mode.w, sdl_mode.h, sdl_mode.refresh_rate};
-        if(!has_display_mode(modes, &mode)) {
-            vector_append(modes, &mode);
-        }
     }
+    vector_free(&raw_modes);
     vector_sort(modes, compare_display_modes);
 }
 
