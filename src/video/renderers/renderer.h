@@ -2,6 +2,7 @@
 #define RENDERER_H
 
 #include "utils/rect.h"
+#include "utils/vector.h"
 #include <stdbool.h>
 
 #include "video/surface.h"
@@ -58,6 +59,11 @@ typedef void (*capture_screen_fn)(void *ctx, video_screenshot_signal screenshot_
 typedef void (*signal_scene_change_fn)(void *ctx);
 typedef void (*signal_draw_atlas_fn)(void *ctx, bool toggle);
 
+// Display enumeration
+typedef int (*get_display_count_fn)(void);
+typedef const char *(*get_display_name_fn)(int display);
+typedef void (*get_display_modes_fn)(int display, vector *modes);
+
 struct renderer {
     get_availability_fn get_availability;
     get_description_fn get_description;
@@ -82,6 +88,10 @@ struct renderer {
 
     signal_scene_change_fn signal_scene_change;
     signal_draw_atlas_fn signal_draw_atlas;
+
+    get_display_count_fn get_display_count;
+    get_display_name_fn get_display_name;
+    get_display_modes_fn get_display_modes;
 
     void *ctx;
 };

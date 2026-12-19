@@ -1,5 +1,6 @@
 #include "common.h"
 #include "game/gui/text/text.h"
+#include "game/netplay.h"
 #include "resources/fonts.h"
 #include "utils/str.h"
 #include "video/surface.h"
@@ -259,6 +260,9 @@ void test_color_formats(void) {
 }
 
 void test_font_family_switching(void) {
+    if(!netplay_enabled()) {
+        return;
+    }
     // Verify SIZE commands respect CURRENT font, not initial
     text_document *doc = text_document_create();
     text_margin margin = {0};
@@ -282,18 +286,21 @@ void test_font_family_switching(void) {
 }
 
 int text_markup_suite_init(void) {
-    font f1, f2, f3, f4;
+    font f1, f2;
     create_fake_font(&f1, 8);
     create_fake_font(&f2, 6);
 
     fonts_set_font(&f1, FONT_BIG);
     fonts_set_font(&f2, FONT_SMALL);
 
-    create_fake_font(&f3, 8);
-    create_fake_font(&f4, 6);
+    if(netplay_enabled()) {
+        font f3, f4;
+        create_fake_font(&f3, 8);
+        create_fake_font(&f4, 6);
 
-    fonts_set_font(&f3, FONT_NET1);
-    fonts_set_font(&f4, FONT_NET2);
+        fonts_set_font(&f3, FONT_NET1);
+        fonts_set_font(&f4, FONT_NET2);
+    }
 
     return 0;
 }
@@ -301,8 +308,10 @@ int text_markup_suite_init(void) {
 int text_markup_suite_free(void) {
     font_free((font *)fonts_get_font(FONT_SMALL));
     font_free((font *)fonts_get_font(FONT_BIG));
-    font_free((font *)fonts_get_font(FONT_NET1));
-    font_free((font *)fonts_get_font(FONT_NET2));
+    if(netplay_enabled()) {
+        font_free((font *)fonts_get_font(FONT_NET1));
+        font_free((font *)fonts_get_font(FONT_NET2));
+    }
     return 0;
 }
 

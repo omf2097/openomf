@@ -550,4 +550,8 @@ void gl3_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->capture_screen = capture_screen;
     gl3_renderer->signal_scene_change = signal_scene_change;
     gl3_renderer->signal_draw_atlas = signal_draw_atlas;
+
+    gl3_renderer->get_display_count = sdl_get_display_count;
+    gl3_renderer->get_display_name = sdl_get_display_name;
+    gl3_renderer->get_display_modes = sdl_get_display_modes;
 }

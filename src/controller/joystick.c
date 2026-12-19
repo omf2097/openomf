@@ -1,8 +1,8 @@
 #include "controller/joystick.h"
 #include "controller/game_controller_db.h"
+#include "platform/msgbox.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
-#include "utils/msgbox.h"
 #include <stdlib.h>
 
 #define UP -32768
