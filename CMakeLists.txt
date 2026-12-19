@@ -239,9 +239,11 @@ endif()
 if(NOT PSX)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_ps1\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/mutex_null\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/msgbox_null\\.c$")
 else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_sdl\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/mutex_sdl\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/msgbox_sdl\\.c$")
 endif()
 
 # Remove all player plugin source code from OPENOMF_SRC
