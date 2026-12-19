@@ -129,9 +129,9 @@ int game_state_get_assertion_operand(const rec_assertion_operand *op, game_state
             object *obj_opp = game_state_find_object(
                 gs, game_player_get_har_obj_id(game_state_get_player(gs, abs(op->value.attr.har_id - 1))));
             return fixedpt_toint(labs(obj->pos.x - obj_opp->pos.x));
-            case ATTR_DIRECTION:
-                return object_get_direction(obj);
         }
+        case ATTR_DIRECTION:
+            return object_get_direction(obj);
         default:
             break;
     }
