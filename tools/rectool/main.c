@@ -343,12 +343,12 @@ int main(int argc, char *argv[]) {
     struct arg_str *assert_op1 =
         arg_str0(NULL, "operand1", "<har1|har2|literal>", "Assertion operand 1; har 1 or 2 or literal");
     struct arg_str *assert_val1 =
-        arg_str0(NULL, "operand1_value", "<xpos|ypos|xvel|yvel|state|anim|health|stamina|<literal>>",
+        arg_str0(NULL, "operand1_value", "<xpos|ypos|xvel|yvel|state|anim|health|stamina|rng|<literal>>",
                  "Assertion operand 1; har 1 or 2 or literal");
     struct arg_str *assert_op2 =
         arg_str0(NULL, "operand2", "<har1|har2|literal>", "Assertion operand 2; har 1 or 2 or literal");
     struct arg_str *assert_val2 =
-        arg_str0(NULL, "operand2_value", "<xpos|ypos|xvel|yvel|state|anim|health|stamina|<literal>>",
+        arg_str0(NULL, "operand2_value", "<xpos|ypos|xvel|yvel|state|anim|health|stamina|rng|<literal>>",
                  "Assertion operand 1; har 1 or 2 or literal");
     struct arg_int *delete = arg_intn("d", "delete", "<number>", 0, 10, "Delete an existing element");
     struct arg_int *truncate = arg_int0(NULL, "truncate", "<tick>", "Delete moves after specified tick");

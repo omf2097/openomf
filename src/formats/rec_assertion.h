@@ -38,6 +38,7 @@ typedef enum
     ATTR_STAMINA,
     ATTR_OPPONENT_DISTANCE,
     ATTR_DIRECTION,
+    ATTR_RANDOM_SEED,
     ATTR_INVALID
 } rec_har_attr;
 

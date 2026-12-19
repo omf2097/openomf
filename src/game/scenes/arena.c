@@ -1467,6 +1467,7 @@ void arena_dynamic_tick(scene *scene, int paused) {
                                      fixedpt_toint(labs(obj_har[i]->pos.x - obj_opp->pos.x)));
                 write_rec_har_assert(gs, i, ATTR_DIRECTION, object_get_direction(obj_har[i]));
             }
+            write_rec_har_assert(gs, 0, ATTR_RANDOM_SEED, (int16_t)random_get_seed(&gs->rand));
         }
     } // if(!paused)
 }
