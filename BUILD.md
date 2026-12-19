@@ -7,13 +7,16 @@ Use at least GCC 9 or Clang 10. MSVC is also supported, namely the version that 
 Required:
 * SDL2 (>=2.0.16): http://www.libsdl.org/download-2.0.php
 * confuse: http://www.nongnu.org/confuse/
-* Enet: http://enet.bespin.org/
 * libpng: http://www.libpng.org/pub/png/libpng.html
 * zlib: http://www.zlib.net/ (for libpng)
 * SDL2_Mixer (>=2.6.0): https://github.com/libsdl-org/SDL_mixer
 * libxmp: https://github.com/cmatsuoka/libxmp
 * opusfile: https://github.com/xiph/opusfile
 
+Optional:
+* Enet: http://enet.bespin.org
+* miniupnpc: https://github.com/miniupnp/miniupnp
+* libnatpmp: https://github.com/miniupnp/libnatpmp
 
 On Windows, a `vcpkg` installation is required. In turn, `vcpkg` can be used in Manifest mode to pull the required dependencies.
 Replace `C:\vcpkg` with a directory of your choice, if needed.
@@ -76,6 +79,8 @@ Some useful CMake flags:
 | USE_SANITIZERS       | Enables asan and ubsan (dev only!)      | On/Off          | Off     |
 | USE_FORMAT           | Enables clang-format (dev only!)        | On/Off          | Off     |
 | USE_TIDY             | Enables clang-tidy (dev only!)          | On/Off          | Off     |
+| ENABLE_NETPLAY       | Enables network play                    | On/Off          | On      |
+| ENABLE_CONSOLE       | Enables the in-game debug console       | On/Off          | On      |
 
 Note that when USE_FORMAT is selected, you can run command "make clangformat" to run code
 formatter to the entire codebase.

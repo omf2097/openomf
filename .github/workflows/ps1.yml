@@ -46,6 +46,8 @@ jobs:
           cmake -S . -B build/ps1 -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$PSN00BSDK_DIR/PSn00bSDK-0.24-Linux/lib/libpsn00b/cmake/sdk.cmake" \
             -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_CONSOLE=OFF \
+            -DENABLE_NETPLAY=OFF \
             -DENABLE_MODMANAGER=OFF \
             -DBUILD_LANGUAGES=OFF \
             -DUSE_ARGTABLE=OFF \

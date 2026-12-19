@@ -10,6 +10,7 @@ typedef int (*command_func)(game_state *scene, int argc, char **argv);
 
 bool console_init(void);
 void console_close(void);
+bool console_handle_input(const SDL_Event *event);
 void console_event(game_state *scene, SDL_Event *event);
 void console_render(void);
 void console_tick(game_state *gs);
