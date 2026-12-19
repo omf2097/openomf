@@ -1,4 +1,5 @@
 #include "console/console.h"
+
 #include "console/console_type.h"
 #include "game/gui/menu_background.h"
 #include "game/gui/text/text.h"
@@ -272,6 +273,22 @@ void console_close(void) {
     str_free(&con->input);
     text_free(&con->text);
     omf_free(con);
+}
+
+bool console_handle_input(const SDL_Event *event) {
+    if(event->type == SDL_KEYDOWN) {
+        if(console_window_is_open() &&
+           (event->key.keysym.scancode == SDL_SCANCODE_GRAVE || event->key.keysym.sym == SDLK_BACKQUOTE ||
+            event->key.keysym.sym == SDLK_TAB || event->key.keysym.sym == SDLK_ESCAPE)) {
+            console_window_close();
+            return true;
+        } else if(event->key.keysym.sym == SDLK_TAB || event->key.keysym.sym == SDLK_BACKQUOTE ||
+                  event->key.keysym.scancode == SDL_SCANCODE_GRAVE) {
+            console_window_open();
+            return true;
+        }
+    }
+    return false;
 }
 
 void console_event(game_state *gs, SDL_Event *e) {

@@ -19,6 +19,8 @@ OPTION(USE_NATPMP "Use natpmp for port forwarding" ON)
 OPTION(USE_ARGTABLE "Use argtable for parsing commandline arguments" ON)
 OPTION(USE_CONFUSE "Use confuse for config file persistence" ON)
 OPTION(USE_ZIP "Use zip (required for mods)" ON)
+OPTION(ENABLE_NETPLAY "Enable network play" ON)
+OPTION(ENABLE_CONSOLE "Enable debug console" ON)
 
 if(MIN_LIB_BUILD)
     message(STATUS "Building with minimal deps (for CI check)")
@@ -28,10 +30,17 @@ if(MIN_LIB_BUILD)
     set(USE_CONFUSE OFF)
     set(USE_ZIP OFF)
     set(USE_LIBPNG OFF)
+    set(ENABLE_NETPLAY OFF)
+    set(ENABLE_CONSOLE OFF)
     # turn off features that rely on these 3rd party deps
     set(USE_TOOLS OFF)
     set(BUILD_LANGUAGES OFF)
     set(ENABLE_MODMANAGER OFF)
+endif()
+
+if(NOT ENABLE_NETPLAY)
+    set(USE_MINIUPNPC OFF)
+    set(USE_NATPMP OFF)
 endif()
 
 # vcpkg features must be set before project()
@@ -206,6 +215,24 @@ endif()
 if(NOT USE_ZIP)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/vendored/zip/")
 endif()
+if(NOT ENABLE_NETPLAY)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/net_controller\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/spec_controller\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/lobby\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_listen\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_connect\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/vendored/enet/enet\\.c$")
+else()
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay_stub\\.c$")
+endif()
+
+if(NOT ENABLE_CONSOLE)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/console/console_cmd\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/console/console\\.c$")
+else()
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/console/console_stub\\.c$")
+endif()
 
 # Remove all player plugin source code from OPENOMF_SRC
 list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/backends/.*/")
@@ -280,23 +307,31 @@ target_compile_definitions(openomf_core PUBLIC
     "$<$<CONFIG:Debug>:DEBUGMODE>"
     "$<$<BOOL:${USE_EXTENDED_PALETTE}>:USE_EXTENDED_PALETTE>"
     "$<$<BOOL:${ENABLE_MODMANAGER}>:ENABLE_MODMANAGER>"
+    "$<$<BOOL:${ENABLE_NETPLAY}>:ENABLE_NETPLAY>"
+    "$<$<BOOL:${ENABLE_CONSOLE}>:ENABLE_CONSOLE>"
 )
 omf_target_precompile_headers(openomf_core PUBLIC
     "<SDL.h>"
-    "<enet/enet.h>"
 )
 if(OMF_USE_OPENGL_RENDERER)
     omf_target_precompile_headers(openomf_core PUBLIC "<epoxy/gl.h>")
 endif()
+
 # Match all variants of GCC and Clang.
 if(CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
     set_source_files_properties("${CMAKE_SOURCE_DIR}/src/vendored/argtable/argtable3.c"
         PROPERTIES COMPILE_OPTIONS "-Wno-format-nonliteral"
     )
 endif()
-# TODO: remove enet and SDL2 from our (public) headers
+if(ENABLE_NETPLAY AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
+    set_source_files_properties("${CMAKE_SOURCE_DIR}/src/vendored/enet/enet.c"
+        PROPERTIES COMPILE_OPTIONS "-Wno-strict-prototypes;-Wno-pedantic"
+    )
+endif()
+
+# TODO: remove SDL2 from our (public) headers
 # Until then, propagate their include paths to consumers of the shared PCH.
-target_link_libraries(openomf_core PUBLIC openomf::enet openomf::SDL2)
+target_link_libraries(openomf_core PUBLIC openomf::SDL2)
 target_link_libraries(openomf_core PRIVATE openomf::xmp)
 
 if(OMF_USE_OPENGL_RENDERER)
@@ -304,6 +339,19 @@ if(OMF_USE_OPENGL_RENDERER)
 endif()
 if(OMF_USE_SDL_AUDIO_DRIVER)
     target_link_libraries(openomf_core PRIVATE openomf::SDL2_mixer)
+endif()
+
+if(ENABLE_NETPLAY)
+    message(STATUS "Network play is enabled.")
+    target_link_libraries(openomf_core PRIVATE openomf::enet)
+else()
+    message(STATUS "Network play is disabled.")
+endif()
+
+if(ENABLE_CONSOLE)
+    message(STATUS "Debug console is enabled.")
+else()
+    message(STATUS "Debug console is disabled.")
 endif()
 
 if(USE_LIBPNG)
@@ -462,6 +510,13 @@ if(USE_TIDY)
     set_target_properties(openomf_core PROPERTIES C_CLANG_TIDY "clang-tidy")
     foreach(TARGET ${TOOL_TARGET_NAMES})
         set_target_properties(${TARGET} PROPERTIES C_CLANG_TIDY "clang-tidy")
+    endforeach()
+    foreach(SRC_FILE ${OPENOMF_SRC})
+        if(SRC_FILE MATCHES "^src/vendored/")
+            set_source_files_properties("${CMAKE_SOURCE_DIR}/${SRC_FILE}"
+                PROPERTIES SKIP_LINTING ON
+            )
+        endif()
     endforeach()
     message(STATUS "Development: clang-tidy enabled")
 else()

@@ -20,7 +20,7 @@
     },
     "libxmp",
     "libepoxy",
-    "enet",
+    "libpng",
     "opusfile"
   ],
   "features": {

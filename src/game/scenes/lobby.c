@@ -8,6 +8,7 @@
 #include "utils/log.h"
 #include "utils/miscmath.h"
 
+#include "controller/net_controller.h"
 #include "controller/spec_controller.h"
 
 #include "game/utils/nat.h"
@@ -838,9 +839,10 @@ void lobby_try_connect(void *scenedata, void *userdata) {
     scene *s = scenedata;
     lobby_local *local = scene_get_userdata(s);
     if(local->opponent && !local->opponent_peer) {
-        log_info("doing scheduled outbound connection to %u.%u.%u.%u port %d", local->opponent->address.host & 0xFF,
-                 (local->opponent->address.host >> 8) & 0xFF, (local->opponent->address.host >> 16) & 0xFF,
-                 (local->opponent->address.host >> 24) & 0xFF, local->opponent->address.port);
+        log_info("doing scheduled outbound connection to %u.%u.%u.%u port %d",
+                 local->opponent->address.host.s_addr & 0xFF, (local->opponent->address.host.s_addr >> 8) & 0xFF,
+                 (local->opponent->address.host.s_addr >> 16) & 0xFF,
+                 (local->opponent->address.host.s_addr >> 24) & 0xFF, local->opponent->address.port);
         local->opponent_peer = enet_host_connect(local->client, &local->opponent->address, 3, 0);
         if(local->opponent_peer) {
             enet_peer_timeout(local->opponent_peer, 4, 1000, 1000);
@@ -1056,7 +1058,7 @@ void lobby_tick(scene *scene, int paused) {
                 break;
             case ENET_EVENT_TYPE_CONNECT:
                 // check both address and port in case everything is running on localhost
-                if(event.peer->address.host == local->peer->address.host &&
+                if(event.peer->address.host.s_addr == local->peer->address.host.s_addr &&
                    event.peer->address.port == local->peer->address.port) {
                     log_debug("Connection to server succeeded.");
 
@@ -1072,14 +1074,15 @@ void lobby_tick(scene *scene, int paused) {
 
                     break;
                 }
-                log_debug("A new client connected from %x:%u.", event.peer->address.host, event.peer->address.port);
+                log_debug("A new client connected from %x:%u.", event.peer->address.host.s_addr,
+                          event.peer->address.port);
 
                 /* Store any relevant client information here. */
                 event.peer->data = NULL;
                 log_debug("new peer was %p, server peer was %p, opponent peer was %p", (void *)event.peer,
                           (void *)local->peer, (void *)local->opponent_peer);
 
-                if(local->opponent_peer && event.peer->address.host == local->opponent->address.host) {
+                if(local->opponent_peer && event.peer->address.host.s_addr == local->opponent->address.host.s_addr) {
                     log_debug("connected to peer outbound!");
 
                     // TODO probably need a more specific cancel callback here
@@ -1173,7 +1176,7 @@ void lobby_tick(scene *scene, int paused) {
                         lobby_user user;
                         memset(&user, 0, sizeof(lobby_user));
                         user.id = serial_read_uint32(&ser);
-                        user.address.host = serial_read_uint32(&ser);
+                        user.address.host.s_addr = serial_read_uint32(&ser);
                         user.port = serial_read_uint16(&ser);
                         user.ext_port = serial_read_uint16(&ser);
                         if(user.ext_port != 0) {
@@ -1264,7 +1267,8 @@ void lobby_tick(scene *scene, int paused) {
                                     lobby_show_dialog(scene, DIALOG_STYLE_OK, buf, lobby_dialog_close_exit);
                                 } break;
                             }
-                        } else if(!local->opponent_peer && event.peer->address.host == local->opponent->address.host) {
+                        } else if(!local->opponent_peer &&
+                                  event.peer->address.host.s_addr == local->opponent->address.host.s_addr) {
                             log_debug("connected to peer inbound!");
                             local->opponent_peer = event.peer;
 
@@ -1344,7 +1348,7 @@ void lobby_tick(scene *scene, int paused) {
 
                         } else {
                             log_debug("opponent peer %p, host %u %u", (void *)local->opponent_peer,
-                                      event.peer->address.host, local->opponent->address.host);
+                                      event.peer->address.host.s_addr, local->opponent->address.host.s_addr);
                         }
                         break;
                     case PACKET_YELL: {
@@ -1517,10 +1521,11 @@ void lobby_tick(scene *scene, int paused) {
                                     enet_host_connect(local->client, &local->opponent->address, 3, 0);
 
                                 log_debug("doing immediate outbound connection to %u.%u.%u.%u port %d",
-                                          local->opponent->address.host & 0xFF,
-                                          (local->opponent->address.host >> 8) & 0xFF,
-                                          (local->opponent->address.host >> 16) & 0xFF,
-                                          (local->opponent->address.host >> 24) & 0xFF, local->opponent->address.port);
+                                          local->opponent->address.host.s_addr & 0xFF,
+                                          (local->opponent->address.host.s_addr >> 8) & 0xFF,
+                                          (local->opponent->address.host.s_addr >> 16) & 0xFF,
+                                          (local->opponent->address.host.s_addr >> 24) & 0xFF,
+                                          local->opponent->address.port);
                                 if(local->opponent_peer) {
                                     enet_peer_timeout(local->opponent_peer, 4, 1000, 1000);
                                 }
@@ -1596,6 +1601,7 @@ void lobby_tick(scene *scene, int paused) {
                 enet_packet_destroy(event.packet);
 
                 break;
+            case ENET_EVENT_TYPE_DISCONNECT_TIMEOUT:
             case ENET_EVENT_TYPE_DISCONNECT:
 
                 if(event.peer == local->opponent_peer) {

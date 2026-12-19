@@ -1,6 +1,7 @@
 #include "controller/joystick.h"
 #include "engine.h"
 #include "game/game_state.h"
+#include "game/netplay.h"
 #include "game/utils/settings.h"
 #include "game/utils/version.h"
 #include "platform/time.h"
@@ -14,7 +15,7 @@
 #include "utils/msgbox.h"
 #include "utils/random.h"
 
-#include <enet/enet.h>
+#include <SDL.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -46,16 +47,9 @@ int main(int argc, char *argv[]) {
 #if defined(USE_ARGTABLE)
     struct arg_lit *help = arg_lit0("h", "help", "print this help and exit");
     struct arg_lit *vers = arg_lit0("v", "version", "print version information and exit");
-    struct arg_lit *listen = arg_lit0("l", "listen", "Start a network game server");
-    struct arg_lit *lobby = arg_lit0(NULL, "lobby", "Enter network game lobby");
-    struct arg_str *lobbyarg =
-        arg_str0(NULL, "lobby-addr", "<lobby server>", "Use <lobby server> as the lobby address to connect to");
-    struct arg_str *connect = arg_str0("c", "connect", "<host>", "Connect to a remote game");
     struct arg_str *force_audio_backend =
         arg_str0(NULL, "force-audio-backend", "<force-audio-backend>", "Force an audio backend to use");
     struct arg_str *force_renderer = arg_str0(NULL, "force-renderer", "<force-renderer>", "Force a renderer to use");
-    struct arg_str *trace = arg_str0("t", "trace", "<file>", "Trace netplay events to file");
-    struct arg_int *port = arg_int0("p", "port", "<port>", "Port to connect or listen (default: 2097)");
     struct arg_file *play = arg_filen("P", "play", "<file>", 0, 999, "Play an existing recfile");
     struct arg_file *play_description = arg_filen(NULL, "play-description", "<description>", 0, 999,
                                                   "Descriptions for the played recfiles (for rectests)");
@@ -66,10 +60,36 @@ int main(int argc, char *argv[]) {
     struct arg_str *trace_channels = arg_str0(NULL, "log-trace", "<channels>",
                                               "Comma-separated log channels to enable "
                                               "(ai,rec)");
+#if defined(ENABLE_NETPLAY)
+    struct arg_str *connect = arg_str0("c", "connect", "<host>", "connect to a remote game");
+    struct arg_lit *listen = arg_lit0("l", "listen", "wait for remote connection");
+    struct arg_lit *lobby = arg_lit0(NULL, "lobby", "connect to lobby server");
+    struct arg_str *lobbyarg =
+        arg_str0(NULL, "lobby-addr", "<lobby server>", "Use <lobby server> as the lobby address to connect to");
+    struct arg_int *port = arg_int0("p", "port", "<port>", "port to connect or listen on");
+    struct arg_str *trace = arg_str0("t", "trace", "<file>", "Trace netplay events to file");
+#endif
     struct arg_end *end = arg_end(30);
-    void *argtable[] = {
-        help, vers, listen,           lobby, lobbyarg, connect, force_audio_backend, force_renderer, trace,
-        port, play, play_description, rec,   warp,     speed,   log_level,           trace_channels, end};
+    void *argtable[] = {help,
+                        vers,
+                        force_audio_backend,
+                        force_renderer,
+                        play,
+                        play_description,
+                        rec,
+                        warp,
+                        speed,
+                        log_level,
+                        trace_channels,
+#if defined(ENABLE_NETPLAY)
+                        connect,
+                        listen,
+                        lobby,
+                        lobbyarg,
+                        port,
+                        trace,
+#endif
+                        end};
     const char *progname = "openomf";
 
     // Make sure everything got allocated
@@ -105,24 +125,29 @@ int main(int argc, char *argv[]) {
         goto exit_0;
     }
 
-    if(lobbyarg->count > 0) {
-        lobbyaddr = omf_strdup(lobbyarg->sval[0]);
-    }
-
-    // Check other flags
+#if defined(ENABLE_NETPLAY)
     if(connect->count > 0) {
         init_flags.net_mode = NET_MODE_CLIENT;
         connect_port = 2097;
         ip = omf_strdup(connect->sval[0]);
-        if(port->count > 0) {
-            connect_port = port->ival[0] & 0xFFFF;
-        }
     } else if(listen->count > 0) {
         init_flags.net_mode = NET_MODE_SERVER;
         listen_port = 2097;
     } else if(lobby->count > 0) {
         init_flags.net_mode = NET_MODE_LOBBY;
-    } else if(play->count > 0) {
+    }
+    if(lobbyarg->count > 0) {
+        lobbyaddr = omf_strdup(lobbyarg->sval[0]);
+    }
+    if(port->count > 0) {
+        connect_port = port->ival[0] & 0xFFFF;
+        listen_port = port->ival[0] & 0xFFFF;
+    }
+    if(trace->count > 0) {
+        trace_file = omf_strdup(trace->sval[0]);
+    }
+#endif
+    if(play->count > 0) {
         if(play_description->count > 0 && play->count != play_description->count) {
             fprintf(stderr, "Mismatched number of --play and --play-description options provided!");
             goto exit_0;
@@ -161,14 +186,6 @@ int main(int argc, char *argv[]) {
     if(force_audio_backend->count > 0) {
         strncpy_or_truncate(init_flags.force_audio_backend, force_audio_backend->sval[0],
                             sizeof(init_flags.force_audio_backend));
-    }
-
-    if(port->count > 0) {
-        listen_port = port->ival[0] & 0xFFFF;
-    }
-
-    if(trace->count > 0) {
-        trace_file = omf_strdup(trace->sval[0]);
     }
 #endif // defined(USE_ARGTABLE)
 
@@ -268,9 +285,9 @@ int main(int argc, char *argv[]) {
         goto exit_3;
     }
 
-    // Init enet
-    if(enet_initialize() != 0) {
-        err_msgbox("Failed to initialize enet");
+    // Init network play
+    if(!netplay_init()) {
+        err_msgbox("Failed to initialize network play");
         retval = 1;
         goto exit_4;
     }
@@ -289,7 +306,7 @@ int main(int argc, char *argv[]) {
     // Close everything
     engine_close();
 exit_5:
-    enet_deinitialize();
+    netplay_quit();
 exit_4:
     joystick_close();
 exit_3:

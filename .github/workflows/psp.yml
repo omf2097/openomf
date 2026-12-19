@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
-        run: apk add --no-cache build-base ninja curl unzip zip tar sdl2-dev pkgconf enet-dev libxmp-dev opusfile-dev libpng-dev
+        run: apk add --no-cache build-base ninja curl unzip zip tar sdl2-dev pkgconf libxmp-dev opusfile-dev libpng-dev
       - name: Trust checkout in build container
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Get OpenOMF assets
@@ -30,7 +30,8 @@ jobs:
         run: |
           cmake -S . -B build/host -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DUSE_MINIUPNPC=OFF -DUSE_NATPMP=OFF \
+            -DENABLE_CONSOLE=OFF \
+            -DENABLE_NETPLAY=OFF \
             -DUSE_CONFUSE=OFF -DUSE_ZIP=OFF -DENABLE_MODMANAGER=OFF \
             -DOMF_AUDIO_BACKENDS=null -DOMF_VIDEO_RENDERERS=null
       - name: Build host languages
@@ -45,11 +46,11 @@ jobs:
           psp-cmake -S . -B build/psp -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
-            -DUSE_MINIUPNPC=OFF \
-            -DUSE_NATPMP=OFF \
             -DUSE_ARGTABLE=OFF \
             -DUSE_CONFUSE=OFF \
             -DUSE_ZIP=OFF \
+            -DENABLE_CONSOLE=OFF \
+            -DENABLE_NETPLAY=OFF \
             -DENABLE_MODMANAGER=OFF \
             -DBUILD_LANGUAGES=OFF \
             -DOMF_AUDIO_BACKENDS=sdl \
