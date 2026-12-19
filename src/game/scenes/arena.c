@@ -1411,10 +1411,17 @@ void arena_dynamic_tick(scene *scene, int paused) {
         // Optionally assert all state for debugging
         if(gs->rec && gs->init_flags->rec_asserts && !is_rec_playback(gs) && !is_netplay(gs)) {
             for(int i = 0; i < 2; i++) {
+                const object *obj_opp = obj_har[1 - i];
                 write_rec_har_assert(gs, i, ATTR_X_POS, object_px(obj_har[i]));
                 write_rec_har_assert(gs, i, ATTR_Y_POS, object_py(obj_har[i]));
+                write_rec_har_assert(gs, i, ATTR_X_VEL, fixedpt_toint(obj_har[i]->vel.x));
+                write_rec_har_assert(gs, i, ATTR_Y_VEL, fixedpt_toint(obj_har[i]->vel.y));
+                write_rec_har_assert(gs, i, ATTR_STATE_ID, hars[i]->state);
+                write_rec_har_assert(gs, i, ATTR_ANIMATION_ID, obj_har[i]->cur_animation->id);
                 write_rec_har_assert(gs, i, ATTR_HEALTH, hars[i]->health);
                 write_rec_har_assert(gs, i, ATTR_STAMINA, fixedpt_toint(hars[i]->endurance));
+                write_rec_har_assert(gs, i, ATTR_OPPONENT_DISTANCE,
+                                     fixedpt_toint(labs(obj_har[i]->pos.x - obj_opp->pos.x)));
                 write_rec_har_assert(gs, i, ATTR_DIRECTION, object_get_direction(obj_har[i]));
             }
         }
