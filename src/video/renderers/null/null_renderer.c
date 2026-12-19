@@ -58,6 +58,20 @@ static void renderer_create(renderer *gl3_renderer) {
 static void renderer_destroy(renderer *gl3_renderer) {
 }
 
+static int get_display_count(void) {
+    return 1;
+}
+
+static const char *get_display_name(int display) {
+    (void)display;
+    return "NULL";
+}
+
+static void get_display_modes(int display, vector *modes) {
+    (void)display;
+    (void)modes;
+}
+
 void null_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->get_availability = get_availability;
     gl3_renderer->get_description = get_description;
@@ -80,4 +94,8 @@ void null_renderer_set_callbacks(renderer *gl3_renderer) {
     gl3_renderer->capture_screen = capture_screen;
     gl3_renderer->signal_scene_change = signal_scene_change;
     gl3_renderer->signal_draw_atlas = signal_draw_atlas;
+
+    gl3_renderer->get_display_count = get_display_count;
+    gl3_renderer->get_display_name = get_display_name;
+    gl3_renderer->get_display_modes = get_display_modes;
 }
