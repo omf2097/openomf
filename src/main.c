@@ -54,6 +54,7 @@ int main(int argc, char *argv[]) {
     struct arg_file *play_description = arg_filen(NULL, "play-description", "<description>", 0, 999,
                                                   "Descriptions for the played recfiles (for rectests)");
     struct arg_file *rec = arg_file0("R", "rec", "<file>", "Record a new recfile");
+    struct arg_lit *rec_asserts = arg_lit0(NULL, "rec-asserts", "Assert all HAR state on every tick");
     struct arg_lit *warp = arg_lit0(NULL, "warp", "run the game at warp speed");
     struct arg_int *speed = arg_int0(NULL, "speed", "<speed>", "game speed to use: 1-10");
     struct arg_str *log_level = arg_str0(NULL, "log-level", "<level>", "Log level (TRACE, DEBUG, INFO, WARN, ERROR)");
@@ -77,6 +78,7 @@ int main(int argc, char *argv[]) {
                         play,
                         play_description,
                         rec,
+                        rec_asserts,
                         warp,
                         speed,
                         log_level,
@@ -169,6 +171,9 @@ int main(int argc, char *argv[]) {
         init_flags.record = 1;
         init_flags.rec_files = omf_malloc(1 * sizeof(path));
         path_from_c(&init_flags.rec_files[0], rec->filename[0]);
+    }
+    if(rec_asserts->count > 0) {
+        init_flags.rec_asserts = true;
     }
 
     if(warp->count > 0) {
