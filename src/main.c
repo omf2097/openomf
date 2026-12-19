@@ -4,6 +4,7 @@
 #include "game/netplay.h"
 #include "game/utils/settings.h"
 #include "game/utils/version.h"
+#include "platform/msgbox.h"
 #include "platform/time.h"
 #include "resources/resource_files.h"
 #include "resources/resource_paths.h"
@@ -12,7 +13,6 @@
 #include "utils/c_array_util.h"
 #include "utils/c_string_util.h"
 #include "utils/log.h"
-#include "utils/msgbox.h"
 #include "utils/random.h"
 
 #include <SDL.h>
