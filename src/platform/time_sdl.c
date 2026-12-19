@@ -1,6 +1,6 @@
+#include "platform/msgbox.h"
 #include "platform/time.h"
 #include "utils/log.h"
-#include "utils/msgbox.h"
 
 #include <SDL.h>
 
