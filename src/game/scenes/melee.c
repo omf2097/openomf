@@ -934,12 +934,12 @@ static void load_har_portraits(scene *scene, melee_local *local) {
     object_set_animation(&local->unselected_har_portraits, har_portraits);
     object_select_sprite(&local->unselected_har_portraits, 0);
     // convert BK's sheet sprite to grayscale and use it for the unselected_har_portraits
-    animation *har_portaits_remapped = omf_calloc(1, sizeof(animation));
-    animation_clone(har_portraits, har_portaits_remapped);
-    sprite *sheet_remapped = animation_get_sprite(har_portaits_remapped, 0);
+    animation *har_portraits_remapped = omf_calloc(1, sizeof(animation));
+    animation_clone(har_portraits, har_portraits_remapped);
+    sprite *sheet_remapped = animation_get_sprite(har_portraits_remapped, 0);
     surface_convert_har_to_grayscale(sheet_remapped->data, 8);
     object_create_static(&local->unselected_har_portraits_remapped, scene->gs);
-    object_set_animation(&local->unselected_har_portraits_remapped, har_portaits_remapped);
+    object_set_animation(&local->unselected_har_portraits_remapped, har_portraits_remapped);
     object_set_animation_owner(&local->unselected_har_portraits_remapped, OWNER_OBJECT);
     object_select_sprite(&local->unselected_har_portraits_remapped, 0);
 }
