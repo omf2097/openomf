@@ -1,12 +1,12 @@
 #include "utils/log.h"
 
-#include <SDL_mutex.h>
 #include <assert.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
 
+#include "platform/mutex.h"
 #include "utils/allocator.h"
 #include "utils/iterator.h"
 #include "utils/str.h"
@@ -22,7 +22,7 @@ typedef struct log_target {
     log_level level;
     bool colors;
     bool close;
-    SDL_mutex *lock;
+    omf_mutex *lock;
 } log_target;
 
 typedef struct log_state {
@@ -84,7 +84,7 @@ static void close_targets(void) {
             fclose(target->fp);
         }
         if(target->lock) {
-            SDL_DestroyMutex(target->lock);
+            omf_mutex_destroy(target->lock);
         }
     }
     state->target_count = 0;
@@ -157,7 +157,7 @@ static void log_add_fp(FILE *fp, bool close, log_level level, bool colors) {
     target->fp = fp;
     target->level = level;
     target->colors = colors;
-    target->lock = SDL_CreateMutex();
+    target->lock = omf_mutex_create();
 }
 
 void log_add_stderr(log_level level, bool colors) {
@@ -210,7 +210,7 @@ ATTR_NONNULL(3) static void log_vmsg_channel(trace_channel module, log_level lev
         if(drop_log(module, level, target->level)) {
             continue;
         }
-        if(SDL_LockMutex(target->lock) != 0) {
+        if(omf_mutex_lock(target->lock) != 0) {
             continue;
         }
         if(state->colors && target->colors) {
@@ -233,7 +233,7 @@ ATTR_NONNULL(3) static void log_vmsg_channel(trace_channel module, log_level lev
             fprintf(target->fp, "\n");
         }
         fflush(target->fp);
-        SDL_UnlockMutex(target->lock);
+        omf_mutex_unlock(target->lock);
     }
 }
 
