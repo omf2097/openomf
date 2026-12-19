@@ -236,6 +236,12 @@ else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/console/console_stub\\.c$")
 endif()
 
+if(NOT PSX)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_ps1\\.c$")
+else()
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_sdl\\.c$")
+endif()
+
 # Remove all player plugin source code from OPENOMF_SRC
 list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/backends/.*/")
 # Keep the NULL test backend in Debug unless already selected explicitly.
