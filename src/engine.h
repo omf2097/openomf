@@ -17,6 +17,7 @@ typedef struct engine_init_flags {
     str *rec_file_descriptions;
     int warpspeed;
     int speed;
+    bool rec_asserts;
     bool exit_rec_on_assert_fail;
 } engine_init_flags;
 
