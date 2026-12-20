@@ -761,6 +761,8 @@ int vs_create(scene *scene) {
         dialog_show(&local->too_pathetic_dialog, 1);
     }
 
+    game_state_reset_secret(scene->gs);
+
     // Callbacks
     scene_set_render_cb(scene, vs_render);
     scene_set_render_overlay_cb(scene, vs_render_overlay);

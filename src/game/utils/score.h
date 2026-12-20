@@ -32,6 +32,7 @@ typedef struct chr_score_t {
     int consecutive_hit_score;
     int combo_hits;
     int combo_hit_score;
+    int secret_multiplier;
     float *multipliers;
     bool done;
     bool scrap;
