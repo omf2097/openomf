@@ -17,6 +17,11 @@ typedef struct {
     vector game_states;
 } rec_controller_data;
 
+typedef struct {
+    uint32_t tick;
+    uint32_t index;
+} rec_tick_key;
+
 void rec_controller_free(controller *ctrl) {
     rec_controller_data *data = ctrl->data;
     if(data) {
@@ -106,8 +111,8 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
     bool found_action = false;
 
     if(data->last_tick != ticks) {
-        int j = 0;
-        while(hashmap_get_int(&data->tick_lookup, (ticks * 10) + j, (void **)(&move), &len) == 0) {
+        rec_tick_key key = {.tick = ticks, .index = 0};
+        while(hashmap_get(&data->tick_lookup, &key, sizeof(key), (void **)(&move), &len) == 0) {
             char *extra_data = sd_rec_get_extra_data(move);
             if(move->lookup_id == 10 && extra_data[0] == REC_LOOKUP10_ASSERT_BYTE) {
                 rec_assertion ass;
@@ -155,7 +160,7 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
                 ctrl->last = action;
                 found_action = true;
             }
-            j++;
+            key.index++;
         }
         if(!found_action) {
             controller_cmd(ctrl, ctrl->last, ev);
@@ -188,11 +193,13 @@ void rec_controller_find_old_last_action(controller *ctrl) {
         bool found_action = false;
         sd_rec_move *move;
         unsigned int len;
-        for(int j = 0; hashmap_get_int(&data->tick_lookup, (ticks * 10) + j, (void **)(&move), &len) == 0; j++) {
+        rec_tick_key key = {.tick = ticks, .index = 0};
+        while(hashmap_get(&data->tick_lookup, &key, sizeof(key), (void **)(&move), &len) == 0) {
             if(move->lookup_id == 2) {
                 found_action = true;
                 ctrl->last = unpack_sd_action(sd_rec_get_extra_data(move)[0]);
             }
+            key.index++;
         }
         if(found_action) {
             return;
@@ -201,7 +208,6 @@ void rec_controller_find_old_last_action(controller *ctrl) {
 
     // no action found
     ctrl->last = ACT_STOP;
-    return;
 }
 
 void rec_controller_step_back(controller *ctrl) {
@@ -247,24 +253,23 @@ void rec_controller_step_back(controller *ctrl) {
 void rec_controller_create(controller *ctrl, int player, sd_rec_file *rec) {
     rec_controller_data *data = omf_calloc(1, sizeof(rec_controller_data));
     data->last_tick = 0;
+    data->max_tick = 0;
     data->player_id = player;
     hashmap_create(&data->tick_lookup);
     vector_create(&data->game_states, sizeof(game_state));
-    uint32_t last_tick = 0;
-    int j = 0;
-    data->max_tick = 0;
+    rec_tick_key key = {.tick = 0, .index = 0};
     iterator it;
     sd_rec_move *rec_move;
     vector_iter_begin(&rec->moves, &it);
     foreach(it, rec_move) {
         if(rec_move->player_id == player && (rec_move->lookup_id == 2 || rec_move->lookup_id == 10)) {
-            if(last_tick == rec_move->tick) {
-                j++;
+            if(key.tick == rec_move->tick) {
+                key.index++;
             } else {
-                j = 0;
+                key.tick = rec_move->tick;
+                key.index = 0;
             }
-            hashmap_put_int(&data->tick_lookup, (rec_move->tick * 10) + j, rec_move, sizeof(sd_rec_move));
-            last_tick = rec_move->tick;
+            hashmap_put(&data->tick_lookup, &key, sizeof(key), rec_move, sizeof(sd_rec_move));
         }
         if((rec_move->lookup_id == 2 || rec_move->lookup_id == 10) && rec_move->tick > data->max_tick) {
             data->max_tick = rec_move->tick;
