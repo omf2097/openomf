@@ -2231,7 +2231,7 @@ int arena_create(scene *scene) {
         sd_rec_move mv;
         memset(&mv, 0, sizeof(sd_rec_move));
         char *extra_data = sd_rec_set_lookup_id(&mv, 10);
-        mv.tick = 1;
+        mv.tick = 0;
         uint32_t seed = random_get_seed(&scene->gs->rand);
         extra_data[0] = REC_LOOKUP10_SETRANDOM_BYTE;
         memcpy(extra_data + 4, &seed, sizeof(seed));

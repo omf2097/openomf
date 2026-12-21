@@ -166,7 +166,7 @@ int rec_controller_poll(controller *ctrl, ctrl_event **ev) {
             controller_cmd(ctrl, ctrl->last, ev);
         }
     }
-    if(ticks > data->last_tick) {
+    if(data->last_tick == UINT32_MAX || ticks > data->last_tick) {
         // don't allow this to go backwards if we have an errant out of order event
         data->last_tick = ticks;
     }
@@ -252,12 +252,12 @@ void rec_controller_step_back(controller *ctrl) {
 
 void rec_controller_create(controller *ctrl, int player, sd_rec_file *rec) {
     rec_controller_data *data = omf_calloc(1, sizeof(rec_controller_data));
-    data->last_tick = 0;
+    data->last_tick = UINT32_MAX;
     data->max_tick = 0;
     data->player_id = player;
     hashmap_create(&data->tick_lookup);
     vector_create(&data->game_states, sizeof(game_state));
-    rec_tick_key key = {.tick = 0, .index = 0};
+    rec_tick_key key = {.tick = UINT32_MAX, .index = 0};
     iterator it;
     sd_rec_move *rec_move;
     vector_iter_begin(&rec->moves, &it);
