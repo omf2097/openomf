@@ -346,16 +346,18 @@ const char *str_c(const str *src);
  * @param dst Destination vector that will be filled with string objects (do not preallocate)
  * @param src Source string to split
  * @param ch Split point character
+ * @param skip_empty If true, empty pieces are skipped.
  */
-void str_split(vector *dst, const str *src, char ch);
+void str_split(vector *dst, const str *src, char ch, bool skip_empty);
 
 /**
  * Split a C string into pieces
  * @param dst Destination vector that will be filled with string objects (do not preallocate)
  * @param src Source string to split
  * @param ch Split point character
+ * @param skip_empty If true, empty pieces are skipped.
  */
-void str_split_c(vector *dst, const char *src, char ch);
+void str_split_c(vector *dst, const char *src, char ch, bool skip_empty);
 
 /**
  * Check if string starts with a given string
@@ -389,5 +391,15 @@ bool str_match(const str *test, const char *pattern);
  * @return True if matched, false if not.
  */
 bool str_imatch(const str *test, const char *pattern);
+
+/**
+ * @brief Iterate over the pieces of a string split at a separator character.
+ * @param it Iterator to set up
+ * @param src String to split. Must stay valid and unchanged while iterating.
+ * @param ch Separator character
+ * @param part String that receives the pieces. Must be created by the caller, and freed after iterating.
+ * @param skip_empty If true, empty pieces are skipped.
+ */
+void str_split_iter_begin(iterator *it, const str *src, char ch, str *part, bool skip_empty);
 
 #endif // STR_H

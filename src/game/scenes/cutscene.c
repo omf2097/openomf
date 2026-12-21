@@ -208,7 +208,7 @@ int cutscene_create(scene *scene) {
         local->pos = 0;
         text_set_from_c(local->current, str_c(&p1->chr->cutscene_text[local->pos]));
     } else {
-        str_split_c(&local->texts, text, '\n');
+        str_split_c(&local->texts, text, '\n', true);
         local->pos = 0;
         text_set_from_str(local->current, vector_get(&local->texts, local->pos));
     }

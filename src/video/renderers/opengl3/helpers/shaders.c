@@ -8,24 +8,23 @@
 
 static void print_log(const char *buffer, long len, const char *header) {
     str log;
-    str sub;
+    str buf;
+    str *line;
+    iterator it;
 
-    // Make sure the string always ends in one \n
     str_from_buf(&log, buffer, len);
     str_rstrip(&log);
-    str_append_char(&log, '\n');
 
     // Print line by line
-    size_t pos = 0, last = 0;
+    str_create(&buf);
     log_error("--- %s ---", header);
-    while(str_find_next(&log, '\n', &pos)) {
-        str_from_slice(&sub, &log, last, pos);
-        log_error("%s", str_c(&sub));
-        str_free(&sub);
-        last = ++pos;
+    str_split_iter_begin(&it, &log, '\n', &buf, false);
+    foreach(it, line) {
+        log_error("%s", str_c(line));
     }
     log_error("--- end log ---");
 
+    str_free(&buf);
     str_free(&log);
 }
 
