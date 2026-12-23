@@ -343,6 +343,7 @@ const char *str_c(const str *src);
 
 /**
  * Split string into pieces
+ * @details Splitting an empty string gives one empty piece, unless empty pieces are skipped.
  * @param dst Destination vector that will be filled with string objects (do not preallocate)
  * @param src Source string to split
  * @param ch Split point character
@@ -352,6 +353,7 @@ void str_split(vector *dst, const str *src, char ch, bool skip_empty);
 
 /**
  * Split a C string into pieces
+ * @details Splitting an empty string gives one empty piece, unless empty pieces are skipped.
  * @param dst Destination vector that will be filled with string objects (do not preallocate)
  * @param src Source string to split
  * @param ch Split point character
@@ -394,6 +396,7 @@ bool str_imatch(const str *test, const char *pattern);
 
 /**
  * @brief Iterate over the pieces of a string split at a separator character.
+ * @details Splitting an empty string gives one empty piece, unless empty pieces are skipped.
  * @param it Iterator to set up
  * @param src String to split. Must stay valid and unchanged while iterating.
  * @param ch Separator character

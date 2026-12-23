@@ -1044,6 +1044,33 @@ void test_str_split_iter_skip_empty(void) {
     str_free(&src);
 }
 
+void test_str_split_iter_empty_string(void) {
+    str src, part;
+    iterator it;
+    str_create(&src);
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, false);
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "");
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
+void test_str_split_iter_empty_string_skip_empty(void) {
+    str src, part;
+    iterator it;
+    str_create(&src);
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, true);
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
 void str_test_suite(CU_pSuite suite) {
     ADD_TEST("Test for str_create", test_str_create);
     ADD_TEST("Test for str_free", test_str_free);
@@ -1111,6 +1138,8 @@ void str_test_suite(CU_pSuite suite) {
     ADD_TEST("Test for str_split_c", test_str_split_c);
     ADD_TEST("Test for str_split_iter", test_str_split_iter);
     ADD_TEST("Test for str_split_iter skipping empty parts", test_str_split_iter_skip_empty);
+    ADD_TEST("Test for str_split_iter empty string", test_str_split_iter_empty_string);
+    ADD_TEST("Test for str_split_iter empty string skipping empty parts", test_str_split_iter_empty_string_skip_empty);
 
     ADD_TEST("Test for str_starts_with", test_str_starts_with);
     ADD_TEST("Test for str_ends_with", test_str_ends_with);
