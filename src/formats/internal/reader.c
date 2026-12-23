@@ -1,4 +1,3 @@
-#include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -8,6 +7,7 @@
 #include "formats/internal/reader.h"
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
+#include "utils/compat.h"
 
 struct sd_reader {
     FILE *handle;

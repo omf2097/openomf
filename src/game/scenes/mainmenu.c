@@ -9,7 +9,6 @@
 #include "utils/log.h"
 #include "video/vga_state.h"
 #include "video/video.h"
-#include <SDL.h>
 
 // Colors specific to palette used by main menu
 #define TEXT_PRIMARY_COLOR 0xFE
@@ -53,11 +52,11 @@ void mainmenu_input_tick(scene *scene) {
     controller_free_chain(ev);
 }
 
-bool mainmenu_event(scene *scene, SDL_Event *event) {
+bool mainmenu_event(scene *scene, omf_event *event) {
     mainmenu_local *local = scene_get_userdata(scene);
     game_player *player1 = game_state_get_player(scene->gs, 0);
     if(player1->ctrl->type == CTRL_TYPE_GAMEPAD ||
-       (player1->ctrl->type == CTRL_TYPE_KEYBOARD && event->type == SDL_KEYDOWN &&
+       (player1->ctrl->type == CTRL_TYPE_KEYBOARD && event->type == OMF_EVENT_KEY_DOWN &&
         keyboard_binds_key(player1->ctrl, event))) {
         // these events will be handled by polling
         return false;

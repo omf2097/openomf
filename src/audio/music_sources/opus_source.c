@@ -5,7 +5,9 @@
 #include "game/gui/osd/osd.h"
 #include "utils/allocator.h"
 #include "utils/ringbuffer.h"
+#ifdef OMF_USE_SDL2
 #include <SDL.h>
+#endif
 #include <opusfile.h>
 #include <stdlib.h>
 
@@ -17,7 +19,9 @@
 typedef struct opus_source {
     ring_buffer buffer;
     OggOpusFile *handle;
+#ifdef OMF_USE_SDL2
     SDL_AudioCVT cvt;
+#endif
     float volume;
     ogg_int64_t loop_start;
     ogg_int64_t loop_end;
@@ -105,10 +109,14 @@ static void opus_render(void *userdata, char *stream, const int len) {
             if(ret == 0) {
                 op_pcm_seek(context->handle, context->loop_start);
             } else {
+#ifdef OMF_USE_SDL2
                 context->cvt.buf = (Uint8 *)context->temp;
                 context->cvt.len = ret * 4; // samples * 2 bytes * 2 channels
                 SDL_ConvertAudio(&context->cvt);
                 rb_write(&context->buffer, context->temp, context->cvt.len_cvt);
+#else
+                rb_write(&context->buffer, context->temp, ret * 4);
+#endif
             }
         }
         rb_read(&context->buffer, stream, len);
@@ -147,10 +155,17 @@ bool opus_load(music_source *src, const int channels, const int sample_rate, con
     context->loop_end = 0;
     opus_read_loop_tags(context);
     opus_announce_track(context);
+#ifdef OMF_USE_SDL2
     if(SDL_BuildAudioCVT(&context->cvt, AUDIO_S16, 2, 48000, AUDIO_S16, channels, sample_rate) < 0) {
         log_error("Audio converter creation failed: %s", SDL_GetError());
         goto exit_1;
     }
+#else
+    if(channels != 2 || sample_rate != 48000) {
+        log_error("Opus resampling requires SDL2 when output is not 48kHz stereo");
+        goto exit_1;
+    }
+#endif
 
     src->context = context;
     src->set_volume = opus_set_volume;
@@ -177,10 +192,17 @@ bool opus_load_memory(music_source *src, int channels, int sample_rate, const un
     context->loop_end = 0;
     opus_read_loop_tags(context);
     opus_announce_track(context);
+#ifdef OMF_USE_SDL2
     if(SDL_BuildAudioCVT(&context->cvt, AUDIO_S16, 2, 48000, AUDIO_S16, channels, sample_rate) < 0) {
         log_error("Audio converter creation failed: %s", SDL_GetError());
         goto exit_1;
     }
+#else
+    if(channels != 2 || sample_rate != 48000) {
+        log_error("Opus resampling requires SDL2 when output is not 48kHz stereo");
+        goto exit_1;
+    }
+#endif
 
     src->context = context;
     src->set_volume = opus_set_volume;

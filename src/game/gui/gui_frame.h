@@ -77,12 +77,12 @@ void gui_frame_tick(gui_frame *frame);
 void gui_frame_render(gui_frame *frame);
 
 /**
- * @brief Handle an SDL event
+ * @brief Handle an omf event
  * @param frame Frame to receive the event
- * @param event SDL event to process
+ * @param event omf event to process
  * @return True if the event was consumed, false if not
  */
-bool gui_frame_event(gui_frame *frame, SDL_Event *event);
+bool gui_frame_event(gui_frame *frame, omf_event *event);
 
 /**
  * @brief Handle an abstract action event

@@ -4,10 +4,12 @@
 #include "game/gui/menu_background.h"
 #include "game/gui/text/text.h"
 #include "game/utils/settings.h"
+#include "input/input.h"
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
 #include "utils/log.h"
 #include "video/video.h"
+#include <ctype.h>
 #include <stdio.h>
 
 #if !defined(WIN32) && !defined(_WIN32)
@@ -275,15 +277,14 @@ void console_close(void) {
     omf_free(con);
 }
 
-bool console_handle_input(const SDL_Event *event) {
-    if(event->type == SDL_KEYDOWN) {
+bool console_handle_input(const omf_event *event) {
+    if(event->type == OMF_EVENT_KEY_DOWN) {
+        omf_scancode sc = event->key.scancode;
         if(console_window_is_open() &&
-           (event->key.keysym.scancode == SDL_SCANCODE_GRAVE || event->key.keysym.sym == SDLK_BACKQUOTE ||
-            event->key.keysym.sym == SDLK_TAB || event->key.keysym.sym == SDLK_ESCAPE)) {
+           (sc == OMF_SCANCODE_GRAVE || sc == OMF_SCANCODE_TAB || sc == OMF_SCANCODE_ESCAPE)) {
             console_window_close();
             return true;
-        } else if(event->key.keysym.sym == SDLK_TAB || event->key.keysym.sym == SDLK_BACKQUOTE ||
-                  event->key.keysym.scancode == SDL_SCANCODE_GRAVE) {
+        } else if(sc == OMF_SCANCODE_TAB || sc == OMF_SCANCODE_GRAVE) {
             console_window_open();
             return true;
         }
@@ -291,8 +292,8 @@ bool console_handle_input(const SDL_Event *event) {
     return false;
 }
 
-void console_event(game_state *gs, SDL_Event *e) {
-    if(e->type == SDL_TEXTINPUT) {
+void console_event(game_state *gs, omf_event *e) {
+    if(e->type == OMF_EVENT_TEXT_INPUT) {
         size_t len = str_size(&con->input);
         if(strlen(e->text.text) == 1) {
             // make sure it is not a unicode sequence
@@ -303,15 +304,15 @@ void console_event(game_state *gs, SDL_Event *e) {
             }
             console_refresh();
         }
-    } else if(e->type == SDL_KEYDOWN) {
+    } else if(e->type == OMF_EVENT_KEY_DOWN) {
         size_t len = str_size(&con->input);
-        unsigned char scancode = e->key.keysym.scancode;
-        if(scancode == SDL_SCANCODE_UP) {
+        omf_scancode scancode = e->key.scancode;
+        if(scancode == OMF_SCANCODE_UP) {
             if(con->hist_pos < HISTORY_MAX && con->hist_pos < (signed int)(list_size(&con->history) - 1)) {
                 con->hist_pos++;
                 str_set_c(&con->input, list_get(&con->history, con->hist_pos));
             }
-        } else if(scancode == SDL_SCANCODE_DOWN) {
+        } else if(scancode == OMF_SCANCODE_DOWN) {
             if(con->hist_pos > -1) {
                 con->hist_pos--;
                 if(con->hist_pos == -1) {
@@ -320,17 +321,17 @@ void console_event(game_state *gs, SDL_Event *e) {
                     str_set_c(&con->input, list_get(&con->history, con->hist_pos));
                 }
             }
-        } else if(scancode == SDL_SCANCODE_BACKSPACE || scancode == SDL_SCANCODE_DELETE) {
+        } else if(scancode == OMF_SCANCODE_BACKSPACE || scancode == OMF_SCANCODE_DELETE) {
             if(len > 0) {
                 str_truncate(&con->input, len - 1);
             }
-        } else if(scancode == SDL_SCANCODE_RETURN || scancode == SDL_SCANCODE_KP_ENTER) {
+        } else if(scancode == OMF_SCANCODE_RETURN || scancode == OMF_SCANCODE_KP_ENTER) {
             // send the input somewhere and clear the input line
             console_handle_line(gs);
             str_truncate(&con->input, 0);
-        } else if(scancode == SDL_SCANCODE_PAGEUP) {
+        } else if(scancode == OMF_SCANCODE_PAGEUP) {
             console_output_scroll_up(1);
-        } else if(scancode == SDL_SCANCODE_PAGEDOWN) {
+        } else if(scancode == OMF_SCANCODE_PAGEDOWN) {
             console_output_scroll_down(1);
         }
         console_refresh();
@@ -394,18 +395,14 @@ bool console_window_is_open(void) {
 }
 
 void console_window_open(void) {
-    if(!SDL_IsTextInputActive()) {
-        SDL_StartTextInput();
-        con->owns_input = true;
-    } else {
-        con->owns_input = false;
-    }
+    input_set_text_input_active(true);
+    con->owns_input = true;
     con->is_open = true;
 }
 
 void console_window_close(void) {
     if(con->owns_input) {
-        SDL_StopTextInput();
+        input_set_text_input_active(false);
     }
     con->is_open = false;
 }

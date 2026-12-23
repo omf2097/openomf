@@ -15,8 +15,8 @@
 #include "list.h"
 
 #include <stdbool.h>
-#include <stdio.h>
 
+#include "utils/compat.h"
 #include "utils/str.h"
 
 #define PATH_MAX_LENGTH 256

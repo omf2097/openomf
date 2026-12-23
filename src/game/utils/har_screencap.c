@@ -3,6 +3,8 @@
 #include "video/vga_state.h"
 #include "video/video.h"
 
+#include <stdlib.h>
+
 void har_screencaps_create(har_screencaps *caps) {
     for(int i = 0; i < 2; i++) {
         caps->ok[i] = false;

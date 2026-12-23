@@ -6,6 +6,9 @@
 #include <assert.h>
 #include <string.h>
 
+#ifdef ENABLE_SDL_INPUT_BACKEND
+#include "input/backends/sdl/sdl_backend.h"
+#endif
 #ifdef ENABLE_NULL_INPUT_BACKEND
 #include "input/backends/null/null_backend.h"
 #endif
@@ -16,6 +19,9 @@ typedef void (*input_backend_init)(input_backend *backend);
 
 // All built-in backends, most preferred first.
 static input_backend_init all_backends[] = {
+#ifdef ENABLE_SDL_INPUT_BACKEND
+    sdl_input_backend_set_callbacks,
+#endif
 #ifdef ENABLE_NULL_INPUT_BACKEND
     null_input_backend_set_callbacks,
 #endif
@@ -131,4 +137,72 @@ exit_0:
 void input_close(void) {
     current_backend.close_context(current_backend.ctx);
     current_backend.destroy(&current_backend);
+}
+
+bool input_poll_event(omf_event *event) {
+    return current_backend.poll_event ? current_backend.poll_event(current_backend.ctx, event) : false;
+}
+
+void input_set_cursor_visible(bool visible) {
+    if(current_backend.set_cursor_visible) {
+        current_backend.set_cursor_visible(current_backend.ctx, visible);
+    }
+}
+
+void input_set_text_input_active(bool active) {
+    if(current_backend.set_text_input_active) {
+        current_backend.set_text_input_active(current_backend.ctx, active);
+    }
+}
+
+char *input_get_clipboard_text(void) {
+    return current_backend.get_clipboard_text ? current_backend.get_clipboard_text(current_backend.ctx) : NULL;
+}
+
+const uint8_t *input_get_keyboard_state(int *num_keys) {
+    return current_backend.get_keyboard_state ? current_backend.get_keyboard_state(current_backend.ctx, num_keys)
+                                              : NULL;
+}
+
+int input_controller_count(void) {
+    return current_backend.controller_count ? current_backend.controller_count(current_backend.ctx) : 0;
+}
+
+const char *input_controller_name(int device_index) {
+    return current_backend.controller_name ? current_backend.controller_name(current_backend.ctx, device_index) : NULL;
+}
+
+omf_controller_id input_controller_open(int device_index) {
+    return current_backend.controller_open ? current_backend.controller_open(current_backend.ctx, device_index) : -1;
+}
+
+void input_controller_close(omf_controller_id id) {
+    if(current_backend.controller_close) {
+        current_backend.controller_close(current_backend.ctx, id);
+    }
+}
+
+int32_t input_controller_instance_id(omf_controller_id id) {
+    return current_backend.controller_instance_id ? current_backend.controller_instance_id(current_backend.ctx, id)
+                                                  : -1;
+}
+
+bool input_controller_attached(omf_controller_id id) {
+    return current_backend.controller_attached ? current_backend.controller_attached(current_backend.ctx, id) : false;
+}
+
+int16_t input_controller_get_axis(omf_controller_id id, omf_controller_axis axis) {
+    return current_backend.controller_get_axis ? current_backend.controller_get_axis(current_backend.ctx, id, axis) : 0;
+}
+
+bool input_controller_get_button(omf_controller_id id, omf_controller_button button) {
+    return current_backend.controller_get_button
+               ? current_backend.controller_get_button(current_backend.ctx, id, button)
+               : false;
+}
+
+void input_controller_rumble(omf_controller_id id, float magnitude, int duration_ms) {
+    if(current_backend.controller_rumble) {
+        current_backend.controller_rumble(current_backend.ctx, id, magnitude, duration_ms);
+    }
 }

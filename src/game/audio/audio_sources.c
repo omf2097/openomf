@@ -1,6 +1,10 @@
 #include "game/audio/audio_sources.h"
+#ifdef OPUSFILE_FOUND
 #include "audio/music_sources/opus_source.h"
+#endif
+#ifdef XMP_FOUND
 #include "audio/music_sources/psm_source.h"
+#endif
 #include "audio/sound_sources/dat_source.h"
 #include "game/utils/settings.h"
 #include "resources/ids.h"
@@ -47,8 +51,6 @@ bool music_source_pick(music_source *src, const resource_id id, const unsigned c
 #endif
 
     str fn;
-    unsigned char *buf;
-    size_t len;
     path music = get_resource_filename(get_resource_file(id));
     // check the modmanager here for a music mod
     path_stem(&music, &fn);
@@ -60,12 +62,24 @@ bool music_source_pick(music_source *src, const resource_id id, const unsigned c
         // remixes only, never select an original track (0)
         rand = rand_int(music_count) + 1;
     }
+#ifdef OPUSFILE_FOUND
+    unsigned char *buf;
+    size_t len;
     if(music_type != 0 && rand && modmanager_get_music(&fn, rand - 1, &buf, &len)) {
         log_debug("found replacement music file for %s.PSM", str_c(&fn));
         str_free(&fn);
         return opus_load_memory(src, (int)channels, (int)sample_rate, buf, len);
     }
+#endif
     str_free(&fn);
     log_debug("Found original music file %s", path_c(&music));
+#ifdef XMP_FOUND
     return psm_load(src, channels, sample_rate, resampler, path_c(&music));
+#else
+    (void)src;
+    (void)channels;
+    (void)sample_rate;
+    (void)resampler;
+    return false;
+#endif
 }

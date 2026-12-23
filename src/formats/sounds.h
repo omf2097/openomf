@@ -11,8 +11,8 @@
 #ifndef SD_SOUNDS_H
 #define SD_SOUNDS_H
 
+#include "utils/compat.h"
 #include "utils/path.h"
-#include <inttypes.h>
 
 #define SD_SOUNDS_MAX 299 ///< Maximum amount of sounds allowed in the SOUNDS.DAT file.
 

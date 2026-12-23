@@ -5,6 +5,7 @@
 #include "controller/keyboard.h"
 #include "game/gui/gui.h"
 #include "game/utils/settings.h"
+#include "input/input.h"
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
 
@@ -14,57 +15,57 @@ typedef struct {
 
 #define KEY_RESET(key, scancode)                                                                                       \
     omf_free(key);                                                                                                     \
-    key = omf_strdup(SDL_GetScancodeName(scancode))
+    key = omf_strdup(input_scancode_name(scancode))
 
 void menu_set_right_keyboard(component *c, void *userdata) {
     menu_input_local *local = menu_get_userdata(component_get_parent(c));
     settings_keyboard *k = &settings_get()->keys;
     if(local->selected_player == 1) {
-        KEY_RESET(k->key1_jump_up, SDL_SCANCODE_UP);
-        KEY_RESET(k->key1_jump_right, SDL_SCANCODE_PAGEUP);
-        KEY_RESET(k->key1_walk_right, SDL_SCANCODE_RIGHT);
-        KEY_RESET(k->key1_duck_forward, SDL_SCANCODE_PAGEDOWN);
-        KEY_RESET(k->key1_duck, SDL_SCANCODE_DOWN);
-        KEY_RESET(k->key1_duck_back, SDL_SCANCODE_END);
-        KEY_RESET(k->key1_walk_back, SDL_SCANCODE_LEFT);
-        KEY_RESET(k->key1_jump_left, SDL_SCANCODE_HOME);
-        KEY_RESET(k->key1_punch, SDL_SCANCODE_RETURN);
-        KEY_RESET(k->key1_kick, SDL_SCANCODE_RSHIFT);
+        KEY_RESET(k->key1_jump_up, OMF_SCANCODE_UP);
+        KEY_RESET(k->key1_jump_right, OMF_SCANCODE_PAGEUP);
+        KEY_RESET(k->key1_walk_right, OMF_SCANCODE_RIGHT);
+        KEY_RESET(k->key1_duck_forward, OMF_SCANCODE_PAGEDOWN);
+        KEY_RESET(k->key1_duck, OMF_SCANCODE_DOWN);
+        KEY_RESET(k->key1_duck_back, OMF_SCANCODE_END);
+        KEY_RESET(k->key1_walk_back, OMF_SCANCODE_LEFT);
+        KEY_RESET(k->key1_jump_left, OMF_SCANCODE_HOME);
+        KEY_RESET(k->key1_punch, OMF_SCANCODE_RETURN);
+        KEY_RESET(k->key1_kick, OMF_SCANCODE_RSHIFT);
         k->ctrl_type1 = CTRL_TYPE_KEYBOARD;
-        KEY_RESET(k->key2_jump_up, SDL_SCANCODE_W);
-        KEY_RESET(k->key2_jump_right, SDL_SCANCODE_E);
-        KEY_RESET(k->key2_walk_right, SDL_SCANCODE_D);
-        KEY_RESET(k->key2_duck_forward, SDL_SCANCODE_C);
-        KEY_RESET(k->key2_duck, SDL_SCANCODE_X);
-        KEY_RESET(k->key2_duck_back, SDL_SCANCODE_Z);
-        KEY_RESET(k->key2_walk_back, SDL_SCANCODE_A);
-        KEY_RESET(k->key2_jump_left, SDL_SCANCODE_Q);
-        KEY_RESET(k->key2_punch, SDL_SCANCODE_LSHIFT);
-        KEY_RESET(k->key2_kick, SDL_SCANCODE_LCTRL);
+        KEY_RESET(k->key2_jump_up, OMF_SCANCODE_W);
+        KEY_RESET(k->key2_jump_right, OMF_SCANCODE_E);
+        KEY_RESET(k->key2_walk_right, OMF_SCANCODE_D);
+        KEY_RESET(k->key2_duck_forward, OMF_SCANCODE_C);
+        KEY_RESET(k->key2_duck, OMF_SCANCODE_X);
+        KEY_RESET(k->key2_duck_back, OMF_SCANCODE_Z);
+        KEY_RESET(k->key2_walk_back, OMF_SCANCODE_A);
+        KEY_RESET(k->key2_jump_left, OMF_SCANCODE_Q);
+        KEY_RESET(k->key2_punch, OMF_SCANCODE_LSHIFT);
+        KEY_RESET(k->key2_kick, OMF_SCANCODE_LCTRL);
         k->ctrl_type2 = CTRL_TYPE_KEYBOARD;
         reconfigure_controller(((scene *)userdata)->gs);
     } else if(local->selected_player == 2) {
-        KEY_RESET(k->key2_jump_up, SDL_SCANCODE_UP);
-        KEY_RESET(k->key2_jump_right, SDL_SCANCODE_PAGEUP);
-        KEY_RESET(k->key2_walk_right, SDL_SCANCODE_RIGHT);
-        KEY_RESET(k->key2_duck_forward, SDL_SCANCODE_PAGEDOWN);
-        KEY_RESET(k->key2_duck, SDL_SCANCODE_DOWN);
-        KEY_RESET(k->key2_duck_back, SDL_SCANCODE_END);
-        KEY_RESET(k->key2_walk_back, SDL_SCANCODE_LEFT);
-        KEY_RESET(k->key2_jump_left, SDL_SCANCODE_HOME);
-        KEY_RESET(k->key2_punch, SDL_SCANCODE_RETURN);
-        KEY_RESET(k->key2_kick, SDL_SCANCODE_RSHIFT);
+        KEY_RESET(k->key2_jump_up, OMF_SCANCODE_UP);
+        KEY_RESET(k->key2_jump_right, OMF_SCANCODE_PAGEUP);
+        KEY_RESET(k->key2_walk_right, OMF_SCANCODE_RIGHT);
+        KEY_RESET(k->key2_duck_forward, OMF_SCANCODE_PAGEDOWN);
+        KEY_RESET(k->key2_duck, OMF_SCANCODE_DOWN);
+        KEY_RESET(k->key2_duck_back, OMF_SCANCODE_END);
+        KEY_RESET(k->key2_walk_back, OMF_SCANCODE_LEFT);
+        KEY_RESET(k->key2_jump_left, OMF_SCANCODE_HOME);
+        KEY_RESET(k->key2_punch, OMF_SCANCODE_RETURN);
+        KEY_RESET(k->key2_kick, OMF_SCANCODE_RSHIFT);
         k->ctrl_type2 = CTRL_TYPE_KEYBOARD;
-        KEY_RESET(k->key1_jump_up, SDL_SCANCODE_W);
-        KEY_RESET(k->key1_jump_right, SDL_SCANCODE_E);
-        KEY_RESET(k->key1_walk_right, SDL_SCANCODE_D);
-        KEY_RESET(k->key1_duck_forward, SDL_SCANCODE_C);
-        KEY_RESET(k->key1_duck, SDL_SCANCODE_X);
-        KEY_RESET(k->key1_duck_back, SDL_SCANCODE_Z);
-        KEY_RESET(k->key1_walk_back, SDL_SCANCODE_A);
-        KEY_RESET(k->key1_jump_left, SDL_SCANCODE_Q);
-        KEY_RESET(k->key1_punch, SDL_SCANCODE_LSHIFT);
-        KEY_RESET(k->key1_kick, SDL_SCANCODE_LCTRL);
+        KEY_RESET(k->key1_jump_up, OMF_SCANCODE_W);
+        KEY_RESET(k->key1_jump_right, OMF_SCANCODE_E);
+        KEY_RESET(k->key1_walk_right, OMF_SCANCODE_D);
+        KEY_RESET(k->key1_duck_forward, OMF_SCANCODE_C);
+        KEY_RESET(k->key1_duck, OMF_SCANCODE_X);
+        KEY_RESET(k->key1_duck_back, OMF_SCANCODE_Z);
+        KEY_RESET(k->key1_walk_back, OMF_SCANCODE_A);
+        KEY_RESET(k->key1_jump_left, OMF_SCANCODE_Q);
+        KEY_RESET(k->key1_punch, OMF_SCANCODE_LSHIFT);
+        KEY_RESET(k->key1_kick, OMF_SCANCODE_LCTRL);
         k->ctrl_type1 = CTRL_TYPE_KEYBOARD;
         reconfigure_controller(((scene *)userdata)->gs);
     }
@@ -74,51 +75,51 @@ void menu_set_left_keyboard(component *c, void *userdata) {
     menu_input_local *local = menu_get_userdata(component_get_parent(c));
     settings_keyboard *k = &settings_get()->keys;
     if(local->selected_player == 1) {
-        KEY_RESET(k->key1_jump_up, SDL_SCANCODE_W);
-        KEY_RESET(k->key1_jump_right, SDL_SCANCODE_E);
-        KEY_RESET(k->key1_walk_right, SDL_SCANCODE_D);
-        KEY_RESET(k->key1_duck_forward, SDL_SCANCODE_C);
-        KEY_RESET(k->key1_duck, SDL_SCANCODE_X);
-        KEY_RESET(k->key1_duck_back, SDL_SCANCODE_Z);
-        KEY_RESET(k->key1_walk_back, SDL_SCANCODE_A);
-        KEY_RESET(k->key1_jump_left, SDL_SCANCODE_Q);
-        KEY_RESET(k->key1_punch, SDL_SCANCODE_LSHIFT);
-        KEY_RESET(k->key1_kick, SDL_SCANCODE_LCTRL);
+        KEY_RESET(k->key1_jump_up, OMF_SCANCODE_W);
+        KEY_RESET(k->key1_jump_right, OMF_SCANCODE_E);
+        KEY_RESET(k->key1_walk_right, OMF_SCANCODE_D);
+        KEY_RESET(k->key1_duck_forward, OMF_SCANCODE_C);
+        KEY_RESET(k->key1_duck, OMF_SCANCODE_X);
+        KEY_RESET(k->key1_duck_back, OMF_SCANCODE_Z);
+        KEY_RESET(k->key1_walk_back, OMF_SCANCODE_A);
+        KEY_RESET(k->key1_jump_left, OMF_SCANCODE_Q);
+        KEY_RESET(k->key1_punch, OMF_SCANCODE_LSHIFT);
+        KEY_RESET(k->key1_kick, OMF_SCANCODE_LCTRL);
         k->ctrl_type1 = CTRL_TYPE_KEYBOARD;
-        KEY_RESET(k->key2_jump_up, SDL_SCANCODE_UP);
-        KEY_RESET(k->key2_jump_right, SDL_SCANCODE_PAGEUP);
-        KEY_RESET(k->key2_walk_right, SDL_SCANCODE_RIGHT);
-        KEY_RESET(k->key2_duck_forward, SDL_SCANCODE_PAGEDOWN);
-        KEY_RESET(k->key2_duck, SDL_SCANCODE_DOWN);
-        KEY_RESET(k->key2_duck_back, SDL_SCANCODE_END);
-        KEY_RESET(k->key2_walk_back, SDL_SCANCODE_LEFT);
-        KEY_RESET(k->key2_jump_left, SDL_SCANCODE_HOME);
-        KEY_RESET(k->key2_punch, SDL_SCANCODE_RETURN);
-        KEY_RESET(k->key2_kick, SDL_SCANCODE_RSHIFT);
+        KEY_RESET(k->key2_jump_up, OMF_SCANCODE_UP);
+        KEY_RESET(k->key2_jump_right, OMF_SCANCODE_PAGEUP);
+        KEY_RESET(k->key2_walk_right, OMF_SCANCODE_RIGHT);
+        KEY_RESET(k->key2_duck_forward, OMF_SCANCODE_PAGEDOWN);
+        KEY_RESET(k->key2_duck, OMF_SCANCODE_DOWN);
+        KEY_RESET(k->key2_duck_back, OMF_SCANCODE_END);
+        KEY_RESET(k->key2_walk_back, OMF_SCANCODE_LEFT);
+        KEY_RESET(k->key2_jump_left, OMF_SCANCODE_HOME);
+        KEY_RESET(k->key2_punch, OMF_SCANCODE_RETURN);
+        KEY_RESET(k->key2_kick, OMF_SCANCODE_RSHIFT);
         k->ctrl_type2 = CTRL_TYPE_KEYBOARD;
         reconfigure_controller(((scene *)userdata)->gs);
     } else if(local->selected_player == 2) {
-        KEY_RESET(k->key2_jump_up, SDL_SCANCODE_W);
-        KEY_RESET(k->key2_jump_right, SDL_SCANCODE_E);
-        KEY_RESET(k->key2_walk_right, SDL_SCANCODE_D);
-        KEY_RESET(k->key2_duck_forward, SDL_SCANCODE_C);
-        KEY_RESET(k->key2_duck, SDL_SCANCODE_X);
-        KEY_RESET(k->key2_duck_back, SDL_SCANCODE_Z);
-        KEY_RESET(k->key2_walk_back, SDL_SCANCODE_A);
-        KEY_RESET(k->key2_jump_left, SDL_SCANCODE_Q);
-        KEY_RESET(k->key2_punch, SDL_SCANCODE_LSHIFT);
-        KEY_RESET(k->key2_kick, SDL_SCANCODE_LCTRL);
+        KEY_RESET(k->key2_jump_up, OMF_SCANCODE_W);
+        KEY_RESET(k->key2_jump_right, OMF_SCANCODE_E);
+        KEY_RESET(k->key2_walk_right, OMF_SCANCODE_D);
+        KEY_RESET(k->key2_duck_forward, OMF_SCANCODE_C);
+        KEY_RESET(k->key2_duck, OMF_SCANCODE_X);
+        KEY_RESET(k->key2_duck_back, OMF_SCANCODE_Z);
+        KEY_RESET(k->key2_walk_back, OMF_SCANCODE_A);
+        KEY_RESET(k->key2_jump_left, OMF_SCANCODE_Q);
+        KEY_RESET(k->key2_punch, OMF_SCANCODE_LSHIFT);
+        KEY_RESET(k->key2_kick, OMF_SCANCODE_LCTRL);
         k->ctrl_type2 = CTRL_TYPE_KEYBOARD;
-        KEY_RESET(k->key1_jump_up, SDL_SCANCODE_UP);
-        KEY_RESET(k->key1_jump_right, SDL_SCANCODE_PAGEUP);
-        KEY_RESET(k->key1_walk_right, SDL_SCANCODE_RIGHT);
-        KEY_RESET(k->key1_duck_forward, SDL_SCANCODE_PAGEDOWN);
-        KEY_RESET(k->key1_duck, SDL_SCANCODE_DOWN);
-        KEY_RESET(k->key1_duck_back, SDL_SCANCODE_END);
-        KEY_RESET(k->key1_walk_back, SDL_SCANCODE_LEFT);
-        KEY_RESET(k->key1_jump_left, SDL_SCANCODE_HOME);
-        KEY_RESET(k->key1_punch, SDL_SCANCODE_RETURN);
-        KEY_RESET(k->key1_kick, SDL_SCANCODE_RSHIFT);
+        KEY_RESET(k->key1_jump_up, OMF_SCANCODE_UP);
+        KEY_RESET(k->key1_jump_right, OMF_SCANCODE_PAGEUP);
+        KEY_RESET(k->key1_walk_right, OMF_SCANCODE_RIGHT);
+        KEY_RESET(k->key1_duck_forward, OMF_SCANCODE_PAGEDOWN);
+        KEY_RESET(k->key1_duck, OMF_SCANCODE_DOWN);
+        KEY_RESET(k->key1_duck_back, OMF_SCANCODE_END);
+        KEY_RESET(k->key1_walk_back, OMF_SCANCODE_LEFT);
+        KEY_RESET(k->key1_jump_left, OMF_SCANCODE_HOME);
+        KEY_RESET(k->key1_punch, OMF_SCANCODE_RETURN);
+        KEY_RESET(k->key1_kick, OMF_SCANCODE_RSHIFT);
         k->ctrl_type1 = CTRL_TYPE_KEYBOARD;
         reconfigure_controller(((scene *)userdata)->gs);
     }
@@ -130,12 +131,12 @@ void menu_set_joystick1(component *c, void *userdata) {
     if(local->selected_player == 1) {
         k->ctrl_type1 = CTRL_TYPE_GAMEPAD;
         omf_free(k->joy_name1);
-        k->joy_name1 = omf_strdup(SDL_JoystickNameForIndex(joystick_nth_id(1)));
+        k->joy_name1 = omf_strdup(input_controller_name(joystick_nth_id(1)));
         k->joy_offset1 = joystick_offset(joystick_nth_id(1), k->joy_name1);
     } else {
         k->ctrl_type2 = CTRL_TYPE_GAMEPAD;
         omf_free(k->joy_name2);
-        k->joy_name2 = omf_strdup(SDL_JoystickNameForIndex(joystick_nth_id(1)));
+        k->joy_name2 = omf_strdup(input_controller_name(joystick_nth_id(1)));
         k->joy_offset2 = joystick_offset(joystick_nth_id(1), k->joy_name2);
     }
     reconfigure_controller(((scene *)userdata)->gs);
@@ -147,12 +148,12 @@ void menu_set_joystick2(component *c, void *userdata) {
     if(local->selected_player == 1) {
         k->ctrl_type1 = CTRL_TYPE_GAMEPAD;
         omf_free(k->joy_name1);
-        k->joy_name1 = omf_strdup(SDL_GameControllerNameForIndex(joystick_nth_id(2)));
+        k->joy_name1 = omf_strdup(input_controller_name(joystick_nth_id(2)));
         k->joy_offset1 = joystick_offset(joystick_nth_id(2), k->joy_name1);
     } else {
         k->ctrl_type2 = CTRL_TYPE_GAMEPAD;
         omf_free(k->joy_name2);
-        k->joy_name2 = omf_strdup(SDL_GameControllerNameForIndex(joystick_nth_id(2)));
+        k->joy_name2 = omf_strdup(input_controller_name(joystick_nth_id(2)));
         k->joy_offset2 = joystick_offset(joystick_nth_id(2), k->joy_name2);
     }
     reconfigure_controller(((scene *)userdata)->gs);

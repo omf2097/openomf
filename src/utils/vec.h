@@ -13,7 +13,6 @@
 #define VEC_H
 
 #include "utils/fixedpt.h"
-#include <math.h>
 
 /**
  * @brief 2D vector with float components.

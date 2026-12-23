@@ -1,4 +1,3 @@
-#include "controller/joystick.h"
 #include "engine.h"
 #include "game/game_state.h"
 #include "game/netplay.h"
@@ -15,10 +14,11 @@
 #include "utils/log.h"
 #include "utils/random.h"
 
+#ifdef OMF_USE_SDL2
 #include <SDL.h>
+#endif
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #if defined(USE_ARGTABLE)
 #include <argtable3.h>
@@ -285,23 +285,18 @@ int main(int argc, char *argv[]) {
         goto exit_2;
     }
 
-    if(!joystick_init()) {
-        retval = 1;
-        goto exit_3;
-    }
-
     // Init network play
     if(!netplay_init()) {
         err_msgbox("Failed to initialize network play");
         retval = 1;
-        goto exit_4;
+        goto exit_3;
     }
 
     // Initialize engine
     if(engine_init(&init_flags)) {
         err_msgbox("Failed to initialize game engine: %s", log_last_error());
         retval = 1;
-        goto exit_5;
+        goto exit_4;
     }
 
     // Run
@@ -310,10 +305,8 @@ int main(int argc, char *argv[]) {
 
     // Close everything
     engine_close();
-exit_5:
-    netplay_quit();
 exit_4:
-    joystick_close();
+    netplay_quit();
 exit_3:
     time_close();
 exit_2:
