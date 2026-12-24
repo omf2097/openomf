@@ -7,10 +7,10 @@
 #include <string.h>
 
 #ifdef ENABLE_SDL_INPUT_BACKEND
-#include "input/backends/sdl/sdl_backend.h"
+#include "input/backends/sdl/sdl_input_backend.h"
 #endif
 #ifdef ENABLE_NULL_INPUT_BACKEND
-#include "input/backends/null/null_backend.h"
+#include "input/backends/null/null_input_backend.h"
 #endif
 
 #define MAX_AVAILABLE_BACKENDS 8

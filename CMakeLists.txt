@@ -281,8 +281,8 @@ list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/backends/.*/")
 # Keep the NULL test backend in Debug unless already selected explicitly.
 if(NOT "null" IN_LIST OMF_AUDIO_BACKENDS)
     list(APPEND OPENOMF_SRC
-        "$<$<CONFIG:Debug>:src/audio/backends/null/null_backend.c>"
-        "$<$<CONFIG:Debug>:src/audio/backends/null/null_backend.h>"
+        "$<$<CONFIG:Debug>:src/audio/backends/null/null_audio_backend.c>"
+        "$<$<CONFIG:Debug>:src/audio/backends/null/null_audio_backend.h>"
     )
     list(APPEND AUDIO_C_DEFINES "$<$<CONFIG:Debug>:ENABLE_NULL_AUDIO_BACKEND>")
 endif()
@@ -347,8 +347,8 @@ list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/input/backends/.*/")
 # Keep the NULL test backend in Debug unless already selected explicitly.
 if(NOT "null" IN_LIST OMF_INPUT_BACKENDS)
     list(APPEND OPENOMF_SRC
-        "$<$<CONFIG:Debug>:src/input/backends/null/null_backend.c>"
-        "$<$<CONFIG:Debug>:src/input/backends/null/null_backend.h>"
+        "$<$<CONFIG:Debug>:src/input/backends/null/null_input_backend.c>"
+        "$<$<CONFIG:Debug>:src/input/backends/null/null_input_backend.h>"
     )
     list(APPEND INPUT_C_DEFINES "$<$<CONFIG:Debug>:ENABLE_NULL_INPUT_BACKEND>")
 endif()

@@ -1,4 +1,4 @@
-#include "input/backends/sdl/sdl_backend.h"
+#include "input/backends/sdl/sdl_input_backend.h"
 #include "controller/game_controller_db.h"
 #include "platform/msgbox.h"
 #include "utils/allocator.h"
