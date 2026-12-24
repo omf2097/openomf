@@ -7,7 +7,7 @@
 #include <string.h>
 
 #ifdef ENABLE_NULL_INPUT_BACKEND
-#include "input/backends/null/null_backend.h"
+#include "input/backends/null/null_input_backend.h"
 #endif
 
 #define MAX_AVAILABLE_BACKENDS 8
