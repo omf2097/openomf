@@ -4,7 +4,7 @@
 #include "utils/allocator.h"
 #include "utils/log.h"
 #include "utils/path.h"
-#include "utils/vector.h"
+#include "utils/str.h"
 
 #define OMF_ORGANISATION_NAME ""
 #define OMF_PROJECT_NAME "OpenOMF"
@@ -65,14 +65,14 @@ ok:
 }
 
 static bool scan_potential_resource_dirs(path *result, const str *src, const char *find, const char *append) {
+    str buf;
     str *slice;
     path *base = omf_calloc(1, sizeof(path));
     path *test = omf_calloc(1, sizeof(path));
-    vector paths;
     iterator it;
 
-    str_split(&paths, src, ':');
-    vector_iter_begin(&paths, &it);
+    str_create(&buf);
+    str_split_iter_begin(&it, src, ':', &buf, true);
     foreach(it, slice) {
         path_from_str(base, slice);
         if(!path_resolve(base)) {
@@ -89,7 +89,7 @@ static bool scan_potential_resource_dirs(path *result, const str *src, const cha
 
     omf_free(base);
     omf_free(test);
-    vector_free(&paths);
+    str_free(&buf);
     return path_is_set(result);
 }
 

@@ -115,7 +115,7 @@ void log_set_channel_filter(log_channel_filter filter) {
 log_channel_filter log_channels_from_string(const char *modules) {
     log_channel_filter result = {0};
     vector tokens;
-    str_split_c(&tokens, modules, ',');
+    str_split_c(&tokens, modules, ',', true);
 
     iterator it;
     vector_iter_begin(&tokens, &it);

@@ -605,26 +605,23 @@ void str_free_cb(void *ptr) {
     str_free((str *)ptr);
 }
 
-void str_split(vector *dst, const str *src, char ch) {
+void str_split(vector *dst, const str *src, char ch, bool skip_empty) {
     vector_create_with_size_cb(dst, sizeof(str), 1, str_free_cb);
-    size_t start = 0, end = 0;
-    while(str_find_next(src, ch, &end)) {
-        if(start != end) {
-            str *slice = vector_append_ptr(dst);
-            str_from_slice(slice, src, start, end);
-        }
-        start = ++end;
+    iterator it;
+    str buf;
+    str *part;
+    str_create(&buf);
+    str_split_iter_begin(&it, src, ch, &buf, skip_empty);
+    foreach(it, part) {
+        str_from(vector_append_ptr(dst), part);
     }
-    if(end < str_size(src)) {
-        str *slice = vector_append_ptr(dst);
-        str_from_slice(slice, src, end, str_size(src));
-    }
+    str_free(&buf);
 }
 
-void str_split_c(vector *dst, const char *src, char ch) {
+void str_split_c(vector *dst, const char *src, char ch, bool skip_empty) {
     str tmp;
     str_from_c(&tmp, src);
-    str_split(dst, &tmp, ch);
+    str_split(dst, &tmp, ch, skip_empty);
     str_free(&tmp);
 }
 
@@ -732,4 +729,42 @@ bool str_imatch(const str *test, const char *pattern) {
         pattern++;
     }
     return *string == '\0' && *pattern == '\0';
+}
+
+// ------------------------ Split iterator ------------------------
+
+static void *str_split_iter_next(iterator *it) {
+    const str *src = it->data;
+    const size_t start = (size_t)it->inow;
+    str *part = it->vnow;
+    size_t end = start;
+    if(!str_find_next(src, (char)it->arg, &end)) {
+        end = str_size(src);
+        it->ended = 1;
+    }
+    str_truncate(part, 0);
+    str_append_buf(part, str_c(src) + start, end - start);
+    it->inow = (int)(end + 1);
+    return part;
+}
+
+static void *str_split_iter_next_nonempty(iterator *it) {
+    while(!it->ended) {
+        str *part = str_split_iter_next(it);
+        if(str_size(part) > 0) {
+            return part;
+        }
+    }
+    return NULL;
+}
+
+void str_split_iter_begin(iterator *it, const str *src, char ch, str *part, bool skip_empty) {
+    it->data = src;
+    it->vnow = part;
+    it->inow = 0;
+    it->ended = 0;
+    it->arg = ch;
+    it->next = skip_empty ? str_split_iter_next_nonempty : str_split_iter_next;
+    it->peek = NULL;
+    it->prev = NULL;
 }

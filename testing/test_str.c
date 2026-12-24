@@ -680,7 +680,7 @@ void test_str_split(void) {
     vector v;
 
     str_from_c(&d, "test-test2");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 2);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "test");
@@ -695,7 +695,7 @@ void test_str_split_only_splitter(void) {
     vector v;
 
     str_from_c(&d, "-");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 0);
 
@@ -708,7 +708,7 @@ void test_str_split_splitter_starts(void) {
     vector v;
 
     str_from_c(&d, "-t");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 1);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "t");
@@ -722,7 +722,7 @@ void test_str_split_splitter_ends(void) {
     vector v;
 
     str_from_c(&d, "test-");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 1);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "test");
@@ -736,7 +736,7 @@ void test_str_split_multiple_splits(void) {
     vector v;
 
     str_from_c(&d, "test-test2-test3--test4-test5--");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 5);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "test");
@@ -754,7 +754,7 @@ void test_str_split_no_splits(void) {
     vector v;
 
     str_from_c(&d, "test");
-    str_split(&v, &d, '-');
+    str_split(&v, &d, '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 1);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "test");
@@ -766,7 +766,7 @@ void test_str_split_no_splits(void) {
 void test_str_split_c(void) {
     vector v;
 
-    str_split_c(&v, "test-test2", '-');
+    str_split_c(&v, "test-test2", '-', true);
 
     CU_ASSERT_FATAL(vector_size(&v) == 2);
     CU_ASSERT_STRING_EQUAL(str_c(vector_get(&v, 0)), "test");
@@ -1012,6 +1012,65 @@ void test_str_append_format_long(void) {
     str_free(&d);
 }
 
+void test_str_split_iter(void) {
+    str src, part;
+    iterator it;
+    str_from_c(&src, "a,,b,");
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, false);
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "a");
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "");
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "b");
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "");
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
+void test_str_split_iter_skip_empty(void) {
+    str src, part;
+    iterator it;
+    str_from_c(&src, "a,,b,");
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, true);
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "a");
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "b");
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
+void test_str_split_iter_empty_string(void) {
+    str src, part;
+    iterator it;
+    str_create(&src);
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, false);
+    CU_ASSERT_STRING_EQUAL(str_c(iter_next(&it)), "");
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
+void test_str_split_iter_empty_string_skip_empty(void) {
+    str src, part;
+    iterator it;
+    str_create(&src);
+    str_create(&part);
+
+    str_split_iter_begin(&it, &src, ',', &part, true);
+    CU_ASSERT_PTR_NULL(iter_next(&it));
+
+    str_free(&part);
+    str_free(&src);
+}
+
 void str_test_suite(CU_pSuite suite) {
     ADD_TEST("Test for str_create", test_str_create);
     ADD_TEST("Test for str_free", test_str_free);
@@ -1077,6 +1136,10 @@ void str_test_suite(CU_pSuite suite) {
     ADD_TEST("Test for str_split multiple splits", test_str_split_multiple_splits);
     ADD_TEST("Test for str_split no splits", test_str_split_no_splits);
     ADD_TEST("Test for str_split_c", test_str_split_c);
+    ADD_TEST("Test for str_split_iter", test_str_split_iter);
+    ADD_TEST("Test for str_split_iter skipping empty parts", test_str_split_iter_skip_empty);
+    ADD_TEST("Test for str_split_iter empty string", test_str_split_iter_empty_string);
+    ADD_TEST("Test for str_split_iter empty string skipping empty parts", test_str_split_iter_empty_string_skip_empty);
 
     ADD_TEST("Test for str_starts_with", test_str_starts_with);
     ADD_TEST("Test for str_ends_with", test_str_ends_with);

@@ -24,6 +24,7 @@ struct iterator_t {
     void *vnow;                ///< Current element (container-specific)
     int inow;                  ///< Current index position
     int ended;                 ///< Non-zero if iteration has finished
+    int arg;                   ///< Extra parameter for iterators that need one
     void *(*next)(iterator *); ///< Function to get next element
     void *(*prev)(iterator *); ///< Function to get previous element
     void *(*peek)(iterator *); ///< Function to peek at next element without advancing
