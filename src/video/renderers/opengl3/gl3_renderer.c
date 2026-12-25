@@ -70,15 +70,19 @@ static const char *get_name(void) {
 static void get_scaling_shader_names(const int scaling_mode, const char **vert_shader, const char **frag_shader) {
     switch(scaling_mode) {
         case 1: // Bilinear
-            *vert_shader = "scalers/bilinear.vert";
+            *vert_shader = "scalers/scaler.vert";
             *frag_shader = "scalers/bilinear.frag";
             break;
-        case 2: // CRT
-            *vert_shader = "scalers/crt.vert";
-            *frag_shader = "scalers/crt.frag";
+        case 2: // Trinitron style aperture grille monitor
+            *vert_shader = "scalers/scaler.vert";
+            *frag_shader = "scalers/trinitron.frag";
+            break;
+        case 3: // Generic VGA shadow mask monitor
+            *vert_shader = "scalers/scaler.vert";
+            *frag_shader = "scalers/vga.frag";
             break;
         default:
-            *vert_shader = "scalers/none.vert";
+            *vert_shader = "scalers/scaler.vert";
             *frag_shader = "scalers/none.frag";
             break;
     }
@@ -137,7 +141,12 @@ static bool setup_context(void *userdata, const video_mode *mode) {
     const char *scale_vert, *scale_frag;
     get_scaling_shader_names(mode->scaling_mode, &scale_vert, &scale_frag);
     if(!create_program(&ctx->scale_prog_id, scale_vert, scale_frag)) {
-        goto error_5;
+        log_error("Failed to load scaling shader, falling back to nearest.");
+        ctx->mode.scaling_mode = 0;
+        get_scaling_shader_names(ctx->mode.scaling_mode, &scale_vert, &scale_frag);
+        if(!create_program(&ctx->scale_prog_id, scale_vert, scale_frag)) {
+            goto error_5;
+        }
     }
 
     // Fetch viewport size which may be different from window size.
@@ -235,6 +244,7 @@ static bool reset_context_with(void *userdata, const video_mode *mode) {
     }
 
     // Reload scaling shader if scaling mode changed
+    bool scaler_program_changed = false;
     if(scaling_mode_changed) {
         const char *scale_vert, *scale_frag;
         get_scaling_shader_names(mode->scaling_mode, &scale_vert, &scale_frag);
@@ -242,14 +252,15 @@ static bool reset_context_with(void *userdata, const video_mode *mode) {
         if(create_program(&new_prog_id, scale_vert, scale_frag)) {
             delete_program(ctx->scale_prog_id);
             ctx->scale_prog_id = new_prog_id;
-            reload_scaler_program(ctx);
+            scaler_program_changed = true;
         } else {
             log_error("Failed to load scaling shader, reverting to previous.");
             ctx->mode.scaling_mode = previous_scaling_mode;
             success = false;
         }
-    } else if(fb_scale_changed) {
-        // If only fb_scale changed, update shader uniforms with new texture size
+    }
+
+    if(scaler_program_changed || fb_scale_changed) {
         reload_scaler_program(ctx);
     }
 

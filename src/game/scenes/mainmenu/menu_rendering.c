@@ -172,11 +172,11 @@ component *menu_rendering_create(scene *s) {
     }
 
     // Scaling mode selector
-    const char *scaling_opts[] = {"NEAREST", "BILINEAR", "CRT"};
-    menu_attach(menu, textselector_create_bind_opts(
-                          "SCALING:",
-                          "Sets output scaling mode. Nearest=crisp, Bilinear=smooth, CRT=CRT emulation with scanlines.",
-                          NULL, NULL, &setting->video.scaling_mode, scaling_opts, 3));
+    const char *scaling_opts[] = {"NEAREST", "BILINEAR", "TRINITRON", "VGA"};
+    menu_attach(menu, textselector_create_bind_opts("SCALING:",
+                                                    "Sets output scaling mode. Nearest=crisp, Bilinear=smooth, "
+                                                    "Trinitron=aperture grille CRT, VGA=shadow mask CRT.",
+                                                    NULL, NULL, &setting->video.scaling_mode, scaling_opts, 4));
 
     menu_attach(menu, button_create("DONE", "Return to the configuration menu.", false, false, menu_rendering_done, s));
 
