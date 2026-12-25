@@ -52,13 +52,13 @@ endif()
 if(ENABLE_NETPLAY)
     # enet
     add_library(openomf::enet INTERFACE IMPORTED)
-    if(VCPKG_TOOLCHAIN)
-        find_package(unofficial-enet CONFIG REQUIRED)
-        target_link_libraries(openomf::enet INTERFACE unofficial::enet::enet)
-    else()
-        find_package(enet REQUIRED)
-        target_link_libraries(openomf::enet INTERFACE ${ENET_LIBRARY})
-        target_include_directories(openomf::enet INTERFACE ${ENET_INCLUDE_DIR})
+    target_include_directories(openomf::enet INTERFACE "${CMAKE_SOURCE_DIR}/src/vendored/enet")
+    target_compile_definitions(openomf::enet INTERFACE
+        ENET_IPV4_ONLY
+        ENET_FEATURE_ADDRESS_MAPPING
+    )
+    if(WIN32)
+        target_link_libraries(openomf::enet INTERFACE ws2_32 winmm)
     endif()
 endif()
 
