@@ -1,6 +1,6 @@
 #include "utils/time_fmt.h"
+#include "platform/time.h"
 #include "utils/allocator.h"
-#include <time.h>
 
 char *format_time(void) {
     time_t t = time(NULL);

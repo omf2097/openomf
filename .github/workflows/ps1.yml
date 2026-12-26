@@ -56,9 +56,11 @@ jobs:
             -DUSE_MINIUPNPC=OFF \
             -DUSE_NATPMP=OFF \
             -DUSE_OPUSFILE=OFF \
+            -DUSE_XMP=OFF \
             -DUSE_TOOLS=OFF \
             -DUSE_ZIP=OFF \
             -DOMF_AUDIO_BACKENDS=null \
+            -DOMF_INPUT_BACKENDS=null \
             -DOMF_VIDEO_RENDERERS=null \
             -DOMF_STRIP_GNU_BINARIES=OFF
 

@@ -11,6 +11,7 @@ OPTION(USE_FORMAT "Use clang-format for checks" OFF)
 OPTION(BUILD_LANGUAGES "Build Language Files" ON)
 OPTION(USE_COLORS "Use colors in log output" ON)
 OPTION(USE_OPUSFILE "Support ogg/opus music files" ON)
+option(USE_XMP "Enable XMP module playback" ON)
 OPTION(USE_EXTENDED_PALETTE "Use 1024-color extended palette instead of 256" ON)
 OPTION(ENABLE_MODMANAGER "Enable modmanager" ON)
 
@@ -79,10 +80,16 @@ endif()
 
 project(OpenOMF C)
 
+if(CMAKE_TOOLCHAIN_FILE MATCHES "psn00b" OR CMAKE_C_COMPILER MATCHES "mipsel-none-elf")
+    set(PSX ON)
+endif()
+
 # Build capabilities are configured by the caller (e.g. a CI toolchain job).
 # Defaults preserve the existing desktop configuration.
 set(OMF_AUDIO_BACKENDS "sdl" CACHE STRING "Semicolon-separated audio backend plugins")
 set(OMF_VIDEO_RENDERERS "opengl3" CACHE STRING "Semicolon-separated renderer plugins")
+#set(OMF_INPUT_BACKENDS "null" CACHE STRING "Semicolon-separated input backend plugins")
+set(OMF_INPUT_BACKENDS "sdl;null" CACHE STRING "Semicolon-separated input backend plugins")
 option(OMF_STRIP_GNU_BINARIES "Strip GNU Release binaries at link time" ON)
 
 set(OMF_USE_SDL_AUDIO_DRIVER OFF)
@@ -92,6 +99,14 @@ endif()
 set(OMF_USE_OPENGL_RENDERER OFF)
 if("opengl3" IN_LIST OMF_VIDEO_RENDERERS)
     set(OMF_USE_OPENGL_RENDERER ON)
+endif()
+set(OMF_USE_SDL_INPUT_BACKEND OFF)
+if("sdl" IN_LIST OMF_INPUT_BACKENDS)
+    set(OMF_USE_SDL_INPUT_BACKEND ON)
+endif()
+set(OMF_USE_SDL2 OFF)
+if(OMF_USE_SDL_AUDIO_DRIVER OR OMF_USE_OPENGL_RENDERER OR OMF_USE_SDL_INPUT_BACKEND)
+    set(OMF_USE_SDL2 ON)
 endif()
 
 # Generate compile_commands.json so editors can find the correct headers.
@@ -218,6 +233,12 @@ endif()
 if(NOT USE_ZIP)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/vendored/zip/")
 endif()
+if(NOT USE_XMP)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/music_sources/psm_source\\.[ch]$")
+endif()
+if(NOT USE_OPUSFILE)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/music_sources/opus_source\\.[ch]$")
+endif()
 if(NOT ENABLE_NETPLAY)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/net_controller\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/spec_controller\\.c$")
@@ -225,6 +246,7 @@ if(NOT ENABLE_NETPLAY)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_listen\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_connect\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/utils/nat\\.c$")
 else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay_stub\\.c$")
 endif()
@@ -237,6 +259,8 @@ else()
 endif()
 
 if(NOT PSX)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/errno_ps1\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/file_ps1\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_ps1\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/mutex_null\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/msgbox_null\\.c$")
@@ -248,13 +272,17 @@ else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/path_sdl\\.c$")
 endif()
 
+if(NOT OMF_USE_SDL_INPUT_BACKEND)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/game_controller_db\\.c$")
+endif()
+
 # Remove all player plugin source code from OPENOMF_SRC
 list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/audio/backends/.*/")
 # Keep the NULL test backend in Debug unless already selected explicitly.
 if(NOT "null" IN_LIST OMF_AUDIO_BACKENDS)
     list(APPEND OPENOMF_SRC
-        "$<$<CONFIG:Debug>:src/audio/backends/null/null_backend.c>"
-        "$<$<CONFIG:Debug>:src/audio/backends/null/null_backend.h>"
+        "$<$<CONFIG:Debug>:src/audio/backends/null/null_audio_backend.c>"
+        "$<$<CONFIG:Debug>:src/audio/backends/null/null_audio_backend.h>"
     )
     list(APPEND AUDIO_C_DEFINES "$<$<CONFIG:Debug>:ENABLE_NULL_AUDIO_BACKEND>")
 endif()
@@ -314,6 +342,33 @@ foreach(PLUGIN ${OMF_VIDEO_RENDERERS})
 endforeach()
 set_source_files_properties("src/video/video.c" PROPERTIES COMPILE_DEFINITIONS "${VIDEO_C_DEFINES}")
 
+# Remove all input backend plugin source code from OPENOMF_SRC
+list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/input/backends/.*/")
+# Keep the NULL test backend in Debug unless already selected explicitly.
+if(NOT "null" IN_LIST OMF_INPUT_BACKENDS)
+    list(APPEND OPENOMF_SRC
+        "$<$<CONFIG:Debug>:src/input/backends/null/null_input_backend.c>"
+        "$<$<CONFIG:Debug>:src/input/backends/null/null_input_backend.h>"
+    )
+    list(APPEND INPUT_C_DEFINES "$<$<CONFIG:Debug>:ENABLE_NULL_INPUT_BACKEND>")
+endif()
+foreach(PLUGIN ${OMF_INPUT_BACKENDS})
+    # add input plugin sources
+    file(GLOB_RECURSE PLUGIN_SRC
+        LIST_DIRECTORIES OFF
+        CONFIGURE_DEPENDS
+        RELATIVE ${CMAKE_SOURCE_DIR}
+        "src/input/backends/${PLUGIN}/*.c"
+        "src/input/backends/${PLUGIN}/*.h"
+    )
+    list(APPEND OPENOMF_SRC ${PLUGIN_SRC})
+    # hook input plugin into input.c
+    string(TOUPPER "${PLUGIN}" PLUGIN_UPPER)
+    list(APPEND INPUT_C_DEFINES "ENABLE_${PLUGIN_UPPER}_INPUT_BACKEND")
+    message(STATUS "Enabled input backend plugin '${PLUGIN}'")
+endforeach()
+set_source_files_properties("src/input/input.c" PROPERTIES COMPILE_DEFINITIONS "${INPUT_C_DEFINES}")
+
 # Build core sources first as an object library
 # this can then be reused in tests and main executable to speed things up
 add_library(openomf_core OBJECT ${OPENOMF_SRC})
@@ -323,10 +378,12 @@ target_compile_definitions(openomf_core PUBLIC
     "$<$<BOOL:${ENABLE_MODMANAGER}>:ENABLE_MODMANAGER>"
     "$<$<BOOL:${ENABLE_NETPLAY}>:ENABLE_NETPLAY>"
     "$<$<BOOL:${ENABLE_CONSOLE}>:ENABLE_CONSOLE>"
+    "$<$<BOOL:${OMF_USE_SDL2}>:OMF_USE_SDL2>"
+    "$<$<BOOL:${PSX}>:PSX>"
 )
-omf_target_precompile_headers(openomf_core PUBLIC
-    "<SDL.h>"
-)
+if(OMF_USE_SDL2)
+    omf_target_precompile_headers(openomf_core PUBLIC "<SDL.h>")
+endif()
 if(ENABLE_NETPLAY)
     omf_target_precompile_headers(openomf_core PUBLIC "<enet/enet.h>")
 endif()
@@ -340,10 +397,12 @@ if(CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
         PROPERTIES COMPILE_OPTIONS "-Wno-format-nonliteral"
     )
 endif()
-# TODO: remove SDL2 from our (public) headers
-# Until then, propagate its include paths to consumers of the shared PCH.
-target_link_libraries(openomf_core PUBLIC openomf::SDL2)
-target_link_libraries(openomf_core PRIVATE openomf::xmp)
+if(OMF_USE_SDL2)
+    target_link_libraries(openomf_core PUBLIC openomf::SDL2)
+endif()
+if(USE_XMP)
+    target_link_libraries(openomf_core PRIVATE openomf::xmp)
+endif()
 
 if(OMF_USE_OPENGL_RENDERER)
     target_link_libraries(openomf_core PRIVATE openomf::epoxy)
@@ -442,7 +501,8 @@ if(WIN32)
 endif()
 
 # On unix platforms, add libm (sometimes needed, it seems)
-if(UNIX)
+# FIXME: Detect -lm instead of USE_ARGTABLE
+if(UNIX AND USE_ARGTABLE)
     SET(CORELIBS ${CORELIBS} m)
 endif()
 
@@ -450,7 +510,11 @@ endif()
 include_directories(${COREINCS})
 
 # Build the game binary
-add_executable(openomf src/main.c src/engine.c ${ICON_RESOURCE})
+if(PSX)
+    psn00bsdk_add_executable(openomf STATIC src/main.c src/engine.c)
+else()
+    add_executable(openomf src/main.c src/engine.c ${ICON_RESOURCE})
+endif()
 set_property(TARGET openomf PROPERTY
     VS_DEBUGGER_ENVIRONMENT "OPENOMF_SHADER_DIR=${CMAKE_CURRENT_BINARY_DIR}/shaders
 OPENOMF_RESOURCE_DIR=${CMAKE_CURRENT_BINARY_DIR}/resources")
@@ -575,12 +639,17 @@ endif()
 
 # Make sure libraries are linked
 target_link_libraries(openomf PRIVATE ${CORELIBS})
-target_link_libraries(openomf PRIVATE openomf::SDL2main)
+if(OMF_USE_SDL2)
+    target_link_libraries(openomf PRIVATE openomf::SDL2main)
+endif()
 if(OMF_USE_OPENGL_RENDERER)
     target_link_libraries(openomf PRIVATE openomf::epoxy)
 endif()
 foreach(TARGET ${TOOL_TARGET_NAMES})
-    target_link_libraries(${TARGET} PRIVATE ${CORELIBS} openomf::SDL2main)
+    target_link_libraries(${TARGET} PRIVATE ${CORELIBS})
+    if(OMF_USE_SDL2)
+        target_link_libraries(${TARGET} PRIVATE openomf::SDL2main)
+    endif()
     if(OMF_USE_OPENGL_RENDERER)
         target_link_libraries(${TARGET} PRIVATE openomf::epoxy)
     endif()
@@ -604,7 +673,10 @@ if(CUNIT_FOUND)
                                TESTS_ROOT_DIR="${CMAKE_SOURCE_DIR}/testing")
 
     target_include_directories(openomf_test_main PRIVATE testing/ src/)
-    target_link_libraries(openomf_test_main ${CORELIBS} openomf::SDL2main openomf::cunit)
+    target_link_libraries(openomf_test_main ${CORELIBS} openomf::cunit)
+    if(OMF_USE_SDL2)
+        target_link_libraries(openomf_test_main openomf::SDL2main)
+    endif()
     if(OMF_USE_OPENGL_RENDERER)
         target_link_libraries(openomf_test_main openomf::epoxy)
     endif()

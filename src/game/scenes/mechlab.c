@@ -1,4 +1,3 @@
-#include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -458,17 +457,18 @@ void mechlab_select_dashboard(scene *scene, dashboard_type type) {
     }
 }
 
-bool mechlab_event(scene *scene, SDL_Event *event) {
+bool mechlab_event(scene *scene, omf_event *event) {
     mechlab_local *local = scene_get_userdata(scene);
     game_player *player1 = game_state_get_player(scene->gs, 0);
     if(player1->ctrl->type == CTRL_TYPE_GAMEPAD ||
-       (player1->ctrl->type == CTRL_TYPE_KEYBOARD && event->type == SDL_KEYDOWN &&
+       (player1->ctrl->type == CTRL_TYPE_KEYBOARD && event->type == OMF_EVENT_KEY_DOWN &&
         keyboard_binds_key(player1->ctrl, event))) {
         // these events will be handled by polling
         return false;
     }
 
-    if(local->dashtype == DASHBOARD_STATS && event->type == SDL_KEYDOWN && event->key.keysym.sym == SDLK_e) {
+    if(local->dashtype == DASHBOARD_STATS && event->type == OMF_EVENT_KEY_DOWN &&
+       event->key.scancode == OMF_SCANCODE_E) {
         // user is trying to use the cutscene replay cheat.
         if(!player1->chr || player1->chr->bk_name[0] == '\0' || player1->pilot->rank != 1) {
             log_info("Can't replay cutscene");

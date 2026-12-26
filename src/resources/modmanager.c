@@ -13,7 +13,6 @@
 #include "utils/miscmath.h"
 #include "video/vga_palette.h"
 #include "zip.h"
-#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 

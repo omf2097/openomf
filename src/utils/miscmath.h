@@ -12,7 +12,6 @@
 #define MISCMATH_H
 
 #include <limits.h>
-#include <math.h>
 #include <stddef.h>
 
 /** @brief Mathematical constant pi (as a float). */

@@ -9,12 +9,12 @@ bool console_init(void) {
 void console_close(void) {
 }
 
-bool console_handle_input(const SDL_Event *event) {
+bool console_handle_input(const omf_event *event) {
     (void)event;
     return false;
 }
 
-void console_event(game_state *scene, SDL_Event *event) {
+void console_event(game_state *scene, omf_event *event) {
     (void)scene;
     (void)event;
 }

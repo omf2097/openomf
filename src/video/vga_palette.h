@@ -1,8 +1,8 @@
 #ifndef VGA_PALETTE_H
 #define VGA_PALETTE_H
 
+#include "utils/compat.h"
 #include <assert.h>
-#include <inttypes.h>
 #include <stdint.h>
 
 // Standard palette is 256 colors (original vga palette).

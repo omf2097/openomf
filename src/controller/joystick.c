@@ -1,9 +1,9 @@
 #include "controller/joystick.h"
-#include "controller/game_controller_db.h"
-#include "platform/msgbox.h"
+#include "input/input.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
 #include <stdlib.h>
+#include <string.h>
 
 #define UP -32768
 #define DOWN 32767
@@ -13,10 +13,7 @@
 
 void joystick_free(controller *ctrl) {
     joystick *k = ctrl->data;
-    if(k->haptic) {
-        SDL_HapticClose(k->haptic);
-    }
-    SDL_GameControllerClose(k->joy);
+    input_controller_close(k->joy);
     omf_free(k->keys);
     omf_free(k);
 }
@@ -26,34 +23,13 @@ static inline void joystick_cmd(controller *ctrl, int action, ctrl_event **ev) {
 }
 
 int joystick_count(void) {
-    int valid_joysticks = 0;
-    SDL_Joystick *joy;
-    for(int i = 0; i < SDL_NumJoysticks(); i++) {
-        joy = SDL_JoystickOpen(i);
-        if(joy) {
-            valid_joysticks++;
-        }
-        if(SDL_JoystickGetAttached(joy)) {
-            SDL_JoystickClose(joy);
-        }
-    }
-    return valid_joysticks;
+    return input_controller_count();
 }
 
 int joystick_nth_id(int n) {
-    SDL_Joystick *joy;
-    int c = 0;
-    for(int i = 0; i < SDL_NumJoysticks(); i++) {
-        joy = SDL_JoystickOpen(i);
-        if(joy) {
-            c++;
-            if(SDL_JoystickGetAttached(joy)) {
-                SDL_JoystickClose(joy);
-            }
-            if(c == n) {
-                return i;
-            }
-        }
+    int count = input_controller_count();
+    if(n >= 1 && n <= count) {
+        return n - 1;
     }
     return -1;
 }
@@ -61,7 +37,8 @@ int joystick_nth_id(int n) {
 int joystick_offset(int id, const char *name) {
     int offset = 0;
     for(int i = 0; i < id; i++) {
-        if(i != id && !strcmp(name, SDL_JoystickNameForIndex(i))) {
+        const char *other = input_controller_name(i);
+        if(i != id && other && !strcmp(name, other)) {
             offset++;
         }
     }
@@ -69,8 +46,10 @@ int joystick_offset(int id, const char *name) {
 }
 
 int joystick_name_to_id(const char *name, int offset) {
-    for(int i = 0; i < SDL_NumJoysticks(); i++) {
-        if(!strcmp(name, SDL_JoystickNameForIndex(i))) {
+    int count = input_controller_count();
+    for(int i = 0; i < count; i++) {
+        const char *other = input_controller_name(i);
+        if(other && !strcmp(name, other)) {
             if(offset) {
                 offset--;
             } else {
@@ -82,23 +61,20 @@ int joystick_name_to_id(const char *name, int offset) {
 }
 
 static int internal_joystick_poll(joystick *k, controller *ctrl, ctrl_event **ev, bool allow_esc) {
-    if(!SDL_GameControllerGetAttached(k->joy)) {
+    if(!input_controller_attached(k->joy)) {
         controller_close(ctrl, ev);
         return 0;
     }
 
-    Sint16 x_axis = SDL_GameControllerGetAxis(k->joy, k->keys->x_axis);
-    Sint16 y_axis = SDL_GameControllerGetAxis(k->joy, k->keys->y_axis);
-    int dpadup = SDL_GameControllerGetButton(k->joy, k->keys->dpad[0]);
-    int dpaddown = SDL_GameControllerGetButton(k->joy, k->keys->dpad[1]);
-    int dpadleft = SDL_GameControllerGetButton(k->joy, k->keys->dpad[2]);
-    int dpadright = SDL_GameControllerGetButton(k->joy, k->keys->dpad[3]);
+    int16_t x_axis = input_controller_get_axis(k->joy, (omf_controller_axis)k->keys->x_axis);
+    int16_t y_axis = input_controller_get_axis(k->joy, (omf_controller_axis)k->keys->y_axis);
+    bool dpadup = input_controller_get_button(k->joy, (omf_controller_button)k->keys->dpad[0]);
+    bool dpaddown = input_controller_get_button(k->joy, (omf_controller_button)k->keys->dpad[1]);
+    bool dpadleft = input_controller_get_button(k->joy, (omf_controller_button)k->keys->dpad[2]);
+    bool dpadright = input_controller_get_button(k->joy, (omf_controller_button)k->keys->dpad[3]);
 
     int action = ACT_NONE;
 
-    // joystick input
-    // TODO the devide by 2 should be a 'dead zone' variable that can be set in the option menu but this devide works
-    // well 99% of the time. Analog Stick (Axis 1) Movement
     if(x_axis <= LEFT / 2 && y_axis <= UP / 2) {
         action = ACT_UP | ACT_LEFT;
     } else if(x_axis <= LEFT / 2 && y_axis >= DOWN / 2) {
@@ -115,7 +91,6 @@ static int internal_joystick_poll(joystick *k, controller *ctrl, ctrl_event **ev
         action = ACT_UP;
     } else if(y_axis >= DOWN / 2) {
         action = ACT_DOWN;
-        // check the d-pad instead
     } else if(dpadup && dpadleft) {
         action = ACT_UP | ACT_LEFT;
     } else if(dpaddown && dpadleft) {
@@ -134,10 +109,9 @@ static int internal_joystick_poll(joystick *k, controller *ctrl, ctrl_event **ev
         action = ACT_DOWN;
     }
 
-    // button input
-    if(SDL_GameControllerGetButton(k->joy, k->keys->punch)) {
+    if(input_controller_get_button(k->joy, (omf_controller_button)k->keys->punch)) {
         action |= ACT_PUNCH;
-    } else if(SDL_GameControllerGetButton(k->joy, k->keys->kick)) {
+    } else if(input_controller_get_button(k->joy, (omf_controller_button)k->keys->kick)) {
         action |= ACT_KICK;
     }
 
@@ -145,7 +119,7 @@ static int internal_joystick_poll(joystick *k, controller *ctrl, ctrl_event **ev
         joystick_cmd(ctrl, action, ev);
     }
 
-    if(allow_esc && SDL_GameControllerGetButton(k->joy, k->keys->escape)) {
+    if(allow_esc && input_controller_get_button(k->joy, (omf_controller_button)k->keys->escape)) {
         joystick_cmd(ctrl, ACT_ESC, ev);
     }
 
@@ -168,98 +142,50 @@ int joystick_poll(controller *ctrl, ctrl_event **ev) {
 int joystick_rumble(controller *ctrl, float magnitude, int duration) {
     joystick *k = ctrl->data;
     if(k->rumble == 1) {
-        SDL_HapticRumblePlay(k->haptic, magnitude, duration);
+        input_controller_rumble(k->joy, magnitude, duration);
     }
     return 0;
 }
 
 static inline void internal_joystick_default_keys(joystick_keys *keys) {
-    keys->x_axis = SDL_CONTROLLER_AXIS_LEFTX;
-    keys->y_axis = SDL_CONTROLLER_AXIS_LEFTY;
-    keys->dpad[0] = SDL_CONTROLLER_BUTTON_DPAD_UP;
-    keys->dpad[1] = SDL_CONTROLLER_BUTTON_DPAD_DOWN;
-    keys->dpad[2] = SDL_CONTROLLER_BUTTON_DPAD_LEFT;
-    keys->dpad[3] = SDL_CONTROLLER_BUTTON_DPAD_RIGHT;
-    keys->punch = SDL_CONTROLLER_BUTTON_A;
-    keys->kick = SDL_CONTROLLER_BUTTON_B;
-    keys->escape = SDL_CONTROLLER_BUTTON_START;
+    keys->x_axis = OMF_CONTROLLER_AXIS_LEFTX;
+    keys->y_axis = OMF_CONTROLLER_AXIS_LEFTY;
+    keys->dpad[0] = OMF_CONTROLLER_BUTTON_DPAD_UP;
+    keys->dpad[1] = OMF_CONTROLLER_BUTTON_DPAD_DOWN;
+    keys->dpad[2] = OMF_CONTROLLER_BUTTON_DPAD_LEFT;
+    keys->dpad[3] = OMF_CONTROLLER_BUTTON_DPAD_RIGHT;
+    keys->punch = OMF_CONTROLLER_BUTTON_A;
+    keys->kick = OMF_CONTROLLER_BUTTON_B;
+    keys->escape = OMF_CONTROLLER_BUTTON_START;
 }
 
 int joystick_create(controller *ctrl, int joystick_id) {
     joystick *k = omf_calloc(1, sizeof(joystick));
     k->keys = omf_calloc(1, sizeof(joystick_keys));
     internal_joystick_default_keys(k->keys);
-    k->rumble = 0;
+    k->rumble = 1;
     ctrl->data = k;
     ctrl->type = CTRL_TYPE_GAMEPAD;
     ctrl->poll_fun = &joystick_poll;
     ctrl->free_fun = &joystick_free;
+    ctrl->rumble_fun = joystick_rumble;
     ctrl->supports_delay = true;
 
-    k->joy = SDL_GameControllerOpen(joystick_id);
-    if(k->joy) {
-        k->haptic = SDL_HapticOpenFromJoystick(SDL_GameControllerGetJoystick(k->joy));
-        if(k->haptic) {
-            if(SDL_HapticRumbleSupported(k->haptic)) {
-                if(SDL_HapticRumbleInit(k->haptic) == 0) {
-                    k->rumble = 1;
-                    ctrl->rumble_fun = joystick_rumble;
-                } else {
-                    log_error("Failed to initialize rumble: %s", SDL_GetError());
-                }
-            } else {
-                log_debug("Rumble not supported");
-            }
-        } else {
-            log_debug("Haptic not supported");
-        }
+    k->joy = input_controller_open(joystick_id);
+    if(k->joy >= 0) {
         log_debug("Game controller initialized");
         return 1;
     }
 
-    log_error("Failed to open game controller: %s", SDL_GetError());
+    log_error("Failed to open game controller %d", joystick_id);
     return 0;
 }
 
 static vector every_gamepad;
-static bool haptic_initialized;
-
-static void scan_game_controllers(void) {
-    log_info("Found %d joysticks attached", SDL_NumJoysticks());
-    char guid_str[33];
-    for(int i = 0; i < SDL_NumJoysticks(); i++) {
-        SDL_Joystick *joy = SDL_JoystickOpen(i);
-        if(joy) {
-            SDL_JoystickGUID guid = SDL_JoystickGetGUID(joy);
-            SDL_JoystickGetGUIDString(guid, guid_str, sizeof(guid_str));
-            log_info("Opened Joystick %d", i);
-            log_info(" * Name:              %s", SDL_JoystickNameForIndex(i));
-            log_info(" * Number of Axes:    %d", SDL_JoystickNumAxes(joy));
-            log_info(" * Number of Buttons: %d", SDL_JoystickNumButtons(joy));
-            log_info(" * Number of Balls:   %d", SDL_JoystickNumBalls(joy));
-            log_info(" * Number of Hats:    %d", SDL_JoystickNumHats(joy));
-            log_info(" * GUID          :    %s", guid_str);
-            SDL_JoystickClose(joy);
-        } else {
-            log_info("Joystick %d is unsupported", i);
-        }
-    }
-}
 
 bool joystick_init(void) {
-    if(SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER)) {
-        err_msgbox("Joystick initialization failed: %s", SDL_GetError());
-        return false;
-    }
-    haptic_initialized = SDL_InitSubSystem(SDL_INIT_HAPTIC) == 0;
-    if(!haptic_initialized) {
-        log_warn("Haptic subsystem failed to initialize -- rumble will be disabled.");
-    }
-    joystick_load_external_mappings();
-    scan_game_controllers();
-
-    int num_joysticks = SDL_NumJoysticks();
-    vector_create_with_size(&every_gamepad, sizeof(SDL_GameController *), num_joysticks);
+    int num_joysticks = input_controller_count();
+    vector_create_with_size(&every_gamepad, sizeof(omf_controller_id), num_joysticks);
 
     for(int idx = 0; idx < num_joysticks; idx++) {
         joystick_deviceadded(idx);
@@ -270,16 +196,11 @@ bool joystick_init(void) {
 void joystick_close(void) {
     iterator it;
     vector_iter_begin(&every_gamepad, &it);
-    SDL_GameController **gamepad;
+    omf_controller_id *gamepad;
     foreach(it, gamepad) {
-        SDL_GameControllerClose(*gamepad);
+        input_controller_close(*gamepad);
     }
     vector_free(&every_gamepad);
-    if(haptic_initialized) {
-        SDL_QuitSubSystem(SDL_INIT_HAPTIC);
-        haptic_initialized = false;
-    }
-    SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK);
 }
 
 void joystick_menu_poll_all(controller *menu_ctrl, ctrl_event **ev) {
@@ -295,28 +216,27 @@ void joystick_menu_poll_all(controller *menu_ctrl, ctrl_event **ev) {
 
     iterator it;
     vector_iter_begin(&every_gamepad, &it);
-    SDL_GameController **gamepad;
+    omf_controller_id *gamepad;
     foreach(it, gamepad) {
         k.joy = *gamepad;
         internal_joystick_poll(&k, menu_ctrl, ev, true);
     }
 }
 
-void joystick_deviceadded(int sdl_joystick_index) {
-    SDL_GameController *gamepad = SDL_GameControllerOpen(sdl_joystick_index);
-    if(!gamepad) {
+void joystick_deviceadded(int device_index) {
+    omf_controller_id gamepad = input_controller_open(device_index);
+    if(gamepad < 0) {
         return;
     }
     vector_append(&every_gamepad, &gamepad);
 }
 
-void joystick_deviceremoved(int sdl_joystick_instance_id) {
+void joystick_deviceremoved(int instance_id) {
     unsigned gamepad_count = vector_size(&every_gamepad);
     for(unsigned idx = 0; idx < gamepad_count; idx++) {
-        SDL_GameController *gamepad = *(SDL_GameController **)vector_get(&every_gamepad, idx);
-        SDL_Joystick *joy = SDL_GameControllerGetJoystick(gamepad);
-        if(SDL_JoystickInstanceID(joy) == sdl_joystick_instance_id) {
-            SDL_GameControllerClose(gamepad);
+        omf_controller_id gamepad = *(omf_controller_id *)vector_get(&every_gamepad, idx);
+        if(input_controller_instance_id(gamepad) == instance_id) {
+            input_controller_close(gamepad);
             vector_swapdelete_at(&every_gamepad, idx);
             return;
         }

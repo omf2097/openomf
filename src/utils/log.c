@@ -2,12 +2,12 @@
 
 #include <assert.h>
 #include <stdarg.h>
-#include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "platform/mutex.h"
+#include "platform/time.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/iterator.h"
 #include "utils/str.h"
 #include "utils/vector.h"

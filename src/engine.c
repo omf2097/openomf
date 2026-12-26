@@ -2,12 +2,14 @@
 #include "audio/audio.h"
 #include "console/console.h"
 #include "controller/controller.h"
+#include "controller/joystick.h"
 #include "formats/altpal.h"
 #include "formats/rec.h"
 #include "game/game_player.h"
 #include "game/game_state.h"
 #include "game/gui/osd/osd.h"
 #include "game/utils/settings.h"
+#include "input/input.h"
 #include "platform/time.h"
 #include "resources/languages.h"
 #include "resources/modmanager.h"
@@ -20,7 +22,6 @@
 #include "utils/time_fmt.h"
 #include "video/vga_state.h"
 #include "video/video.h"
-#include <SDL.h>
 #include <stdio.h>
 
 #define MAX_TICKS_PER_FRAME 10
@@ -40,12 +41,12 @@ static void toggle_fullscreen(void) {
     }
 }
 
-static bool is_fullscreen_hotkey(const SDL_KeyboardEvent *key) {
-    if(key->keysym.sym == SDLK_F11) {
+static bool is_fullscreen_hotkey(const omf_event *e) {
+    if(e->key.scancode == OMF_SCANCODE_F11) {
         return true;
     }
-    const bool is_enter = key->keysym.sym == SDLK_RETURN || key->keysym.sym == SDLK_KP_ENTER;
-    const bool is_alt = key->keysym.mod & KMOD_ALT;
+    const bool is_enter = e->key.scancode == OMF_SCANCODE_RETURN || e->key.scancode == OMF_SCANCODE_KP_ENTER;
+    const bool is_alt = (e->key.mod & OMF_KMOD_ALT) != 0;
     return is_enter && is_alt;
 }
 
@@ -71,32 +72,39 @@ int engine_init(const engine_init_flags *init_flags) {
     // Initialize everything.
     video_scan_renderers();
     audio_scan_backends();
+    input_scan_backends();
     if(!video_init(renderer, &mode)) {
         goto exit_0;
     }
     if(!audio_init(player, frequency, mono, resampler, music_volume, sound_volume)) {
         goto exit_1;
     }
-    if(!sounds_loader_init()) {
+    if(!input_init(NULL)) {
         goto exit_2;
     }
-    if(!lang_init()) {
+    if(!joystick_init()) {
         goto exit_3;
     }
-    if(!fonts_init()) {
+    if(!sounds_loader_init()) {
         goto exit_4;
     }
-    if(altpals_init()) {
+    if(!lang_init()) {
         goto exit_5;
     }
-    if(!console_init()) {
+    if(!fonts_init()) {
         goto exit_6;
     }
-    if(!osd_init()) {
+    if(altpals_init()) {
         goto exit_7;
     }
-    if(!modmanager_init()) {
+    if(!console_init()) {
         goto exit_8;
+    }
+    if(!osd_init()) {
+        goto exit_9;
+    }
+    if(!modmanager_init()) {
+        goto exit_10;
     }
     vga_state_init();
 
@@ -106,18 +114,22 @@ int engine_init(const engine_init_flags *init_flags) {
     return 0;
 
     // If something failed, close in correct order
-exit_8:
+exit_10:
     osd_close();
-exit_7:
+exit_9:
     console_close();
-exit_6:
+exit_8:
     altpals_close();
-exit_5:
+exit_7:
     fonts_close();
-exit_4:
+exit_6:
     lang_close();
-exit_3:
+exit_5:
     sounds_loader_close();
+exit_4:
+    joystick_close();
+exit_3:
+    input_close();
 exit_2:
     audio_close();
 exit_1:
@@ -174,7 +186,7 @@ void save_rec(game_state *gs) {
 }
 
 void engine_run(const engine_init_flags *init_flags) {
-    SDL_Event e;
+    omf_event e;
     int debugger_proceed = 0;
 
     // if mouse_visible_ticks <= 0, hide mouse
@@ -190,8 +202,8 @@ void engine_run(const engine_init_flags *init_flags) {
     }
     while(start_timeout > 0) {
         start_timeout--;
-        while(SDL_PollEvent(&e)) {
-            if(e.type == SDL_QUIT) {
+        while(input_poll_event(&e)) {
+            if(e.type == OMF_EVENT_QUIT) {
                 return;
             }
         }
@@ -217,47 +229,47 @@ void engine_run(const engine_init_flags *init_flags) {
     int static_wait = 0;
     while(run && game_state_is_running(gs)) {
         // Handle events
-        while(SDL_PollEvent(&e)) {
+        while(input_poll_event(&e)) {
             // Handle other events
             switch(e.type) {
-                case SDL_QUIT:
+                case OMF_EVENT_QUIT:
                     run = 0;
                     break;
-                case SDL_KEYDOWN:
-                    if(is_fullscreen_hotkey(&e.key)) {
+                case OMF_EVENT_KEY_DOWN:
+                    if(is_fullscreen_hotkey(&e)) {
                         if(!e.key.repeat) {
                             toggle_fullscreen();
                         }
                         continue; // Eat event so that ALT+ENTER does not show up as punch.
                     }
-                    if(e.key.keysym.sym == SDLK_F1) {
+                    if(e.key.scancode == OMF_SCANCODE_F1) {
                         video_schedule_screenshot(save_screenshot);
                     }
-                    if(e.key.keysym.sym == SDLK_F2) {
+                    if(e.key.scancode == OMF_SCANCODE_F2) {
                         save_palette_shot();
                     }
-                    if(e.key.keysym.sym == SDLK_F3) {
+                    if(e.key.scancode == OMF_SCANCODE_F3) {
                         if(gs->rec) {
                             save_rec(gs);
                         }
                     }
-                    if(e.key.keysym.sym == SDLK_F9) {
+                    if(e.key.scancode == OMF_SCANCODE_F9) {
                         video_draw_atlas(true);
                     }
-                    if(e.key.keysym.sym == SDLK_F10) {
+                    if(e.key.scancode == OMF_SCANCODE_F10) {
                         video_draw_atlas(false);
                     }
-                    if(e.key.keysym.sym == SDLK_F5) {
+                    if(e.key.scancode == OMF_SCANCODE_F5) {
                         gs->visual_debugger = !gs->visual_debugger;
                     }
-                    if(gs->visual_debugger && !console_window_is_open() && e.key.keysym.sym == SDLK_SPACE) {
+                    if(gs->visual_debugger && !console_window_is_open() && e.key.scancode == OMF_SCANCODE_SPACE) {
                         dynamic_wait += 20;
                         static_wait += 20;
                     } else if(gs->visual_debugger && !console_window_is_open() &&
-                              (e.key.keysym.sym >= SDLK_1 && e.key.keysym.sym <= SDLK_9)) {
-                        debugger_proceed = 1 + e.key.keysym.sym - SDLK_1;
+                              (e.key.scancode >= OMF_SCANCODE_1 && e.key.scancode <= OMF_SCANCODE_9)) {
+                        debugger_proceed = 1 + e.key.scancode - OMF_SCANCODE_1;
                     }
-                    if(!console_window_is_open() && e.key.keysym.sym == SDLK_BACKSPACE) {
+                    if(!console_window_is_open() && e.key.scancode == OMF_SCANCODE_BACKSPACE) {
                         if(game_state_get_player(gs, 0)->ctrl->type == CTRL_TYPE_REC) {
                             controller_rewind(game_state_get_player(gs, 0)->ctrl);
                             controller_rewind(game_state_get_player(gs, 1)->ctrl);
@@ -266,43 +278,41 @@ void engine_run(const engine_init_flags *init_flags) {
                             gs->visual_debugger = true;
                         }
                     }
-                    if(e.key.keysym.sym == SDLK_F6) {
+                    if(e.key.scancode == OMF_SCANCODE_F6) {
                         gs->debugger_render = !gs->debugger_render;
                     }
                     break;
-                case SDL_JOYDEVICEADDED:
+                case OMF_EVENT_JOY_ADDED:
                     joystick_deviceadded(e.jdevice.which);
                     break;
-                case SDL_JOYDEVICEREMOVED:
+                case OMF_EVENT_JOY_REMOVED:
                     joystick_deviceremoved(e.jdevice.which);
                     break;
-                case SDL_MOUSEMOTION:
+                case OMF_EVENT_MOUSE_MOTION:
                     mouse_visible_ticks = 1000;
-                    SDL_ShowCursor(1);
+                    input_set_cursor_visible(true);
                     break;
-                case SDL_WINDOWEVENT:
-                    switch(e.window.event) {
-                        case SDL_WINDOWEVENT_MINIMIZED:
-                            log_debug("MINIMIZED");
-                            enable_screen_updates = 0;
-                            break;
-                        case SDL_WINDOWEVENT_HIDDEN:
-                            log_debug("HIDDEN");
-                            enable_screen_updates = 0;
-                            break;
-                        case SDL_WINDOWEVENT_MAXIMIZED:
-                            log_debug("MAXIMIZED");
-                            enable_screen_updates = 1;
-                            break;
-                        case SDL_WINDOWEVENT_RESTORED:
-                            log_debug("RESTORED");
-                            enable_screen_updates = 1;
-                            break;
-                        case SDL_WINDOWEVENT_SHOWN:
-                            enable_screen_updates = 1;
-                            log_debug("SHOWN");
-                            break;
-                    }
+                case OMF_EVENT_WINDOW_MINIMIZED:
+                    log_debug("MINIMIZED");
+                    enable_screen_updates = 0;
+                    break;
+                case OMF_EVENT_WINDOW_HIDDEN:
+                    log_debug("HIDDEN");
+                    enable_screen_updates = 0;
+                    break;
+                case OMF_EVENT_WINDOW_MAXIMIZED:
+                    log_debug("MAXIMIZED");
+                    enable_screen_updates = 1;
+                    break;
+                case OMF_EVENT_WINDOW_RESTORED:
+                    log_debug("RESTORED");
+                    enable_screen_updates = 1;
+                    break;
+                case OMF_EVENT_WINDOW_SHOWN:
+                    enable_screen_updates = 1;
+                    log_debug("SHOWN");
+                    break;
+                default:
                     break;
             }
 
@@ -324,7 +334,7 @@ void engine_run(const engine_init_flags *init_flags) {
         if(mouse_visible_ticks > 0) {
             mouse_visible_ticks -= time_ms() - frame_start;
             if(mouse_visible_ticks <= 0) {
-                SDL_ShowCursor(0);
+                input_set_cursor_visible(false);
             }
         }
 
@@ -422,6 +432,8 @@ void engine_close(void) {
     fonts_close();
     lang_close();
     sounds_loader_close();
+    joystick_close();
+    input_close();
     audio_close();
     video_close();
     vga_state_close();

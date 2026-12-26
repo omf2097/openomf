@@ -16,8 +16,9 @@ int omf_mutex_lock(omf_mutex *mutex) {
     return SDL_LockMutex((SDL_mutex *)mutex);
 }
 
-void omf_mutex_unlock(omf_mutex *mutex) {
+int omf_mutex_unlock(omf_mutex *mutex) {
     if(mutex != NULL) {
-        SDL_UnlockMutex((SDL_mutex *)mutex);
+        return SDL_UnlockMutex((SDL_mutex *)mutex);
     }
+    return -1;
 }

@@ -1,14 +1,13 @@
 #include <enet/enet.h>
-#include <time.h>
 
 #include "controller/net_controller.h"
-#include "game/scenes/mainmenu/menu_listen.h"
-
 #include "game/game_state.h"
 #include "game/gui/gui.h"
 #include "game/protos/scene.h"
+#include "game/scenes/mainmenu/menu_listen.h"
 #include "game/utils/nat.h"
 #include "game/utils/settings.h"
+#include "platform/time.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
 

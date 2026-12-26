@@ -1,4 +1,3 @@
-#include <math.h>
 #include <stdlib.h>
 
 #include "audio/audio.h"
@@ -163,7 +162,8 @@ void melee_free(scene *scene) {
 
 static int ticks_to_blinky(int ticks) {
     float rate = ((float)ticks) / 25.0f;
-    int offset = roundf((cosf(rate) + 1.0f) * 64.0f);
+    int offset =
+        fixedpt_toint(fixedpt_mul(fixedpt_cos((fixedpt)(rate * FIXEDPT_ONE)) + FIXEDPT_ONE, fixedpt_fromint(64)));
     return offset;
 }
 
@@ -957,16 +957,16 @@ static void load_hars(scene *scene, melee_local *local, bool player2_is_selectab
     }
 }
 
-bool melee_event_cb(scene *scene, SDL_Event *e) {
+bool melee_event_cb(scene *scene, omf_event *e) {
     melee_local *local = scene_get_userdata(scene);
-    if(local->page == HAR_SELECT && e->type == SDL_KEYDOWN && SDLK_1 <= e->key.keysym.sym &&
-       e->key.keysym.sym <= SDLK_6) {
+    if(local->page == HAR_SELECT && e->type == OMF_EVENT_KEY_DOWN && OMF_SCANCODE_1 <= e->key.scancode &&
+       e->key.scancode <= OMF_SCANCODE_6) {
         // Disable color selection until we figure it out properly
         if(!local->network_game) {
             // color cheat:
             // press 1-3 to change pilot1 colors
             // press 4-6 to change pilot2 colors in 2 player
-            int idx = e->key.keysym.sym - SDLK_1;
+            int idx = e->key.scancode - OMF_SCANCODE_1;
             int pal_id = idx % 3;
             int player_id = idx / 3;
 

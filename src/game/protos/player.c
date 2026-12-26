@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <math.h>
 
 #include "audio/audio.h"
 #include "formats/script.h"
@@ -817,15 +816,19 @@ void player_run_apply(object *obj) {
 
     // Orb meandering.  Only the fire pit orb should have this tag set.
     if(script_is_tag_set_by_id(frame, TAG_AS)) {
-        double base_val = (obj->orb_val & 7) + 8.f;
-        double delta_1 = abs(obj->orb_val * 4) + obj->gs->tick;
-        double delta_2 = abs(obj->orb_val * 2) + obj->gs->tick;
-        double t = sinf(base_val * (delta_1 * 0.003574533) + obj->orb_val * 3.0) * 65.0 + 160.0;
-        double t2 = cosf(base_val * (delta_2 * 0.004974533) + obj->orb_val * 4.0) * 65.0;
-        obj->pos.x = fixedpt_fromint(t + t2);
-        t = cosf(base_val * (delta_2 * 0.005874533) + obj->orb_val * 6.0) * 30.0 + 60.0;
-        t2 = sinf(base_val * (delta_1 * 0.004174533) + obj->orb_val * 3.0) * 30.0;
-        obj->pos.y = fixedpt_fromint(t + t2);
+        int base_val = (obj->orb_val & 7) + 8;
+        int delta_1 = abs(obj->orb_val * 4) + obj->gs->tick;
+        int delta_2 = abs(obj->orb_val * 2) + obj->gs->tick;
+        fixedpt a1 = (fixedpt)((base_val * (delta_1 * 0.003574533f) + obj->orb_val * 3.0f) * FIXEDPT_ONE);
+        fixedpt a2 = (fixedpt)((base_val * (delta_2 * 0.004974533f) + obj->orb_val * 4.0f) * FIXEDPT_ONE);
+        fixedpt t = fixedpt_mul(fixedpt_sin(a1), fixedpt_fromint(65)) + fixedpt_fromint(160);
+        fixedpt t2 = fixedpt_mul(fixedpt_cos(a2), fixedpt_fromint(65));
+        obj->pos.x = t + t2;
+        fixedpt b1 = (fixedpt)((base_val * (delta_2 * 0.005874533f) + obj->orb_val * 6.0f) * FIXEDPT_ONE);
+        fixedpt b2 = (fixedpt)((base_val * (delta_1 * 0.004174533f) + obj->orb_val * 3.0f) * FIXEDPT_ONE);
+        t = fixedpt_mul(fixedpt_cos(b1), fixedpt_fromint(30)) + fixedpt_fromint(60);
+        t2 = fixedpt_mul(fixedpt_sin(b2), fixedpt_fromint(30));
+        obj->pos.y = t + t2;
         obj->vel.x = 0;
         obj->vel.y = 0;
     }

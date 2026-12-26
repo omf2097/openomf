@@ -8,10 +8,10 @@
 #include <string.h>
 
 #ifdef ENABLE_SDL_AUDIO_BACKEND
-#include "audio/backends/sdl/sdl_backend.h"
+#include "audio/backends/sdl/sdl_audio_backend.h"
 #endif
 #ifdef ENABLE_NULL_AUDIO_BACKEND
-#include "audio/backends/null/null_backend.h"
+#include "audio/backends/null/null_audio_backend.h"
 #endif
 
 #define MAX_AVAILABLE_BACKENDS 8

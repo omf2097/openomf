@@ -1,6 +1,8 @@
 #include "game/scenes/mainmenu/menu_audio.h"
 #include "audio/audio.h"
+#ifdef XMP_FOUND
 #include "audio/music_sources/psm_source.h"
+#endif
 #include "game/audio/music_tracker.h"
 #include "game/gui/gui.h"
 #include "game/utils/settings.h"
@@ -61,7 +63,13 @@ void menu_audio_reset_freqs(audio_menu_data *local, int use_settings) {
 
 void menu_audio_reset_resamplers(audio_menu_data *local, int use_settings) {
     const music_resampler *resamplers;
+#ifdef XMP_FOUND
     unsigned resampler_count = psm_get_resamplers(&resamplers);
+#else
+    static const music_resampler fallback_resampler = {.name = "None", .internal_id = 0, .is_default = true};
+    resamplers = &fallback_resampler;
+    unsigned resampler_count = 1;
+#endif
     textselector_clear_options(local->resampler_selector);
     for(unsigned i = 0; i < resampler_count; i++) {
         textselector_add_option(local->resampler_selector, resamplers[i].name);
@@ -81,7 +89,12 @@ void menu_audio_freq_toggled(component *c, void *userdata, int pos) {
 
 void menu_audio_resampler_toggled(component *c, void *userdata, int pos) {
     const music_resampler *resamplers;
+#ifdef XMP_FOUND
     psm_get_resamplers(&resamplers);
+#else
+    static const music_resampler fallback_resampler = {.name = "None", .internal_id = 0, .is_default = true};
+    resamplers = &fallback_resampler;
+#endif
     settings_get()->sound.music_resampler = resamplers[pos].internal_id;
 }
 

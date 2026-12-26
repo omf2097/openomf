@@ -2,7 +2,7 @@
 #define JOYSTICK_H
 
 #include "controller/controller.h"
-#include <SDL.h>
+#include "input/input_types.h"
 
 typedef struct {
     int x_axis;
@@ -14,8 +14,7 @@ typedef struct {
 } joystick_keys;
 
 typedef struct {
-    SDL_GameController *joy;
-    SDL_Haptic *haptic;
+    omf_controller_id joy;
     joystick_keys *keys;
     int rumble;
 } joystick;
@@ -31,7 +30,7 @@ int joystick_offset(int id, const char *name);
 bool joystick_init(void);
 void joystick_close(void);
 void joystick_menu_poll_all(controller *menu_ctrl, ctrl_event **ev);
-void joystick_deviceadded(int sdl_joystick_index);
-void joystick_deviceremoved(int sdl_joystick_instance_id);
+void joystick_deviceadded(int device_index);
+void joystick_deviceremoved(int instance_id);
 
 #endif // JOYSTICK_H

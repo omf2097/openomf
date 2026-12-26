@@ -1,10 +1,9 @@
 #include <stdio.h>
-#include <time.h>
-
-#include "game/scenes/mainmenu/menu_video_confirm.h"
 
 #include "game/gui/gui.h"
+#include "game/scenes/mainmenu/menu_video_confirm.h"
 #include "game/utils/settings.h"
+#include "platform/time.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
 #include "video/video.h"

@@ -1,7 +1,6 @@
-
-
 #include "formats/rec_assertion.h"
 #include "formats/rec.h"
+#include "utils/compat.h"
 #include "utils/log.h"
 #include "utils/str.h"
 
