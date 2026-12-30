@@ -8,15 +8,17 @@ set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake-scripts)
 
 
 # SDL2, SDL2_mixer
-add_library(openomf::SDL2 INTERFACE IMPORTED)
-add_library(openomf::SDL2main INTERFACE IMPORTED)
-find_package(SDL2 CONFIG REQUIRED)
-target_link_libraries(openomf::SDL2 INTERFACE "$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>")
-target_link_libraries(openomf::SDL2main INTERFACE SDL2::SDL2main openomf::SDL2)
+if(OMF_USE_SDL2)
+    add_library(openomf::SDL2 INTERFACE IMPORTED)
+    add_library(openomf::SDL2main INTERFACE IMPORTED)
+    find_package(SDL2 CONFIG REQUIRED)
+    target_link_libraries(openomf::SDL2 INTERFACE "$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>")
+    target_link_libraries(openomf::SDL2main INTERFACE SDL2::SDL2main openomf::SDL2)
 
-if(MINGW)
-    # MINGW-specific hack: link SDL2 into SDL2main
-    target_link_libraries(SDL2::SDL2main INTERFACE openomf::SDL2)
+    if(MINGW)
+        # MINGW-specific hack: link SDL2 into SDL2main
+        target_link_libraries(SDL2::SDL2main INTERFACE openomf::SDL2)
+    endif()
 endif()
 
 if(OMF_USE_SDL_AUDIO_DRIVER)

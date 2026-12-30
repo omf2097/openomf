@@ -1,0 +1,149 @@
+#ifndef INPUT_TYPES_H
+#define INPUT_TYPES_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef int32_t omf_scancode;
+typedef int32_t omf_keycode;
+typedef int32_t omf_controller_id;
+
+// Subset of USB HID scancodes used directly in OpenOMF C code
+// (numeric values match SDL_Scancode 1:1)
+enum
+{
+    OMF_SCANCODE_UNKNOWN = 0,
+    OMF_SCANCODE_A = 4,
+    OMF_SCANCODE_C = 6,
+    OMF_SCANCODE_D = 7,
+    OMF_SCANCODE_E = 8,
+    OMF_SCANCODE_Q = 20,
+    OMF_SCANCODE_V = 25,
+    OMF_SCANCODE_W = 26,
+    OMF_SCANCODE_X = 27,
+    OMF_SCANCODE_Z = 29,
+    OMF_SCANCODE_1 = 30,
+    OMF_SCANCODE_2 = 31,
+    OMF_SCANCODE_3 = 32,
+    OMF_SCANCODE_4 = 33,
+    OMF_SCANCODE_5 = 34,
+    OMF_SCANCODE_6 = 35,
+    OMF_SCANCODE_7 = 36,
+    OMF_SCANCODE_8 = 37,
+    OMF_SCANCODE_9 = 38,
+    OMF_SCANCODE_RETURN = 40,
+    OMF_SCANCODE_ESCAPE = 41,
+    OMF_SCANCODE_BACKSPACE = 42,
+    OMF_SCANCODE_TAB = 43,
+    OMF_SCANCODE_SPACE = 44,
+    OMF_SCANCODE_GRAVE = 53,
+    OMF_SCANCODE_F1 = 58,
+    OMF_SCANCODE_F2 = 59,
+    OMF_SCANCODE_F3 = 60,
+    OMF_SCANCODE_F5 = 62,
+    OMF_SCANCODE_F6 = 63,
+    OMF_SCANCODE_F9 = 66,
+    OMF_SCANCODE_F10 = 67,
+    OMF_SCANCODE_F11 = 68,
+    OMF_SCANCODE_HOME = 74,
+    OMF_SCANCODE_PAGEUP = 75,
+    OMF_SCANCODE_DELETE = 76,
+    OMF_SCANCODE_END = 77,
+    OMF_SCANCODE_PAGEDOWN = 78,
+    OMF_SCANCODE_RIGHT = 79,
+    OMF_SCANCODE_LEFT = 80,
+    OMF_SCANCODE_DOWN = 81,
+    OMF_SCANCODE_UP = 82,
+    OMF_SCANCODE_KP_ENTER = 88,
+    OMF_SCANCODE_KP_2 = 90,
+    OMF_SCANCODE_KP_4 = 92,
+    OMF_SCANCODE_KP_6 = 94,
+    OMF_SCANCODE_KP_8 = 96,
+    OMF_SCANCODE_KP_0 = 98,
+    OMF_SCANCODE_KP_00 = 176,
+    OMF_SCANCODE_KP_HEXADECIMAL = 221,
+    OMF_SCANCODE_EXSEL = 164,
+    OMF_SCANCODE_LCTRL = 224,
+    OMF_SCANCODE_LSHIFT = 225,
+    OMF_SCANCODE_RSHIFT = 229,
+    OMF_SCANCODE_RGUI = 231,
+    OMF_SCANCODE_MAX = 512,
+};
+
+enum
+{
+    OMF_KMOD_NONE = 0x0000,
+    OMF_KMOD_CTRL = 0x00C0,
+    OMF_KMOD_SHIFT = 0x0003,
+    OMF_KMOD_ALT = 0x0300,
+};
+
+typedef enum
+{
+    OMF_CONTROLLER_AXIS_INVALID = -1,
+    OMF_CONTROLLER_AXIS_LEFTX = 0,
+    OMF_CONTROLLER_AXIS_LEFTY,
+    OMF_CONTROLLER_AXIS_RIGHTX,
+    OMF_CONTROLLER_AXIS_RIGHTY,
+    OMF_CONTROLLER_AXIS_TRIGGERLEFT,
+    OMF_CONTROLLER_AXIS_TRIGGERRIGHT,
+    OMF_CONTROLLER_AXIS_MAX
+} omf_controller_axis;
+
+typedef enum
+{
+    OMF_CONTROLLER_BUTTON_INVALID = -1,
+    OMF_CONTROLLER_BUTTON_A = 0,
+    OMF_CONTROLLER_BUTTON_B,
+    OMF_CONTROLLER_BUTTON_X,
+    OMF_CONTROLLER_BUTTON_Y,
+    OMF_CONTROLLER_BUTTON_BACK,
+    OMF_CONTROLLER_BUTTON_GUIDE,
+    OMF_CONTROLLER_BUTTON_START,
+    OMF_CONTROLLER_BUTTON_LEFTSTICK,
+    OMF_CONTROLLER_BUTTON_RIGHTSTICK,
+    OMF_CONTROLLER_BUTTON_LEFTSHOULDER,
+    OMF_CONTROLLER_BUTTON_RIGHTSHOULDER,
+    OMF_CONTROLLER_BUTTON_DPAD_UP,
+    OMF_CONTROLLER_BUTTON_DPAD_DOWN,
+    OMF_CONTROLLER_BUTTON_DPAD_LEFT,
+    OMF_CONTROLLER_BUTTON_DPAD_RIGHT,
+    OMF_CONTROLLER_BUTTON_MAX
+} omf_controller_button;
+
+typedef enum
+{
+    OMF_EVENT_NONE = 0,
+    OMF_EVENT_QUIT,
+    OMF_EVENT_KEY_DOWN,
+    OMF_EVENT_KEY_UP,
+    OMF_EVENT_TEXT_INPUT,
+    OMF_EVENT_JOY_ADDED,
+    OMF_EVENT_JOY_REMOVED,
+    OMF_EVENT_MOUSE_MOTION,
+    OMF_EVENT_WINDOW_MINIMIZED,
+    OMF_EVENT_WINDOW_HIDDEN,
+    OMF_EVENT_WINDOW_MAXIMIZED,
+    OMF_EVENT_WINDOW_RESTORED,
+    OMF_EVENT_WINDOW_SHOWN,
+} omf_event_type;
+
+typedef struct omf_event {
+    omf_event_type type;
+    union {
+        struct {
+            omf_scancode scancode;
+            omf_keycode sym;
+            uint16_t mod;
+            bool repeat;
+        } key;
+        struct {
+            char text[32];
+        } text;
+        struct {
+            int32_t which; // Device index on ADDED, instance ID on REMOVED
+        } jdevice;
+    };
+} omf_event;
+
+#endif // INPUT_TYPES_H
