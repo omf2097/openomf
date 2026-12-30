@@ -55,17 +55,17 @@ void menu_help_render(component *c) {
     text_document_draw(local->td, 15, 20);
 }
 
-static bool menu_help_event(component *c, SDL_Event *event) {
-    if(event->type != SDL_KEYDOWN) {
+static bool menu_help_event(component *c, omf_event *event) {
+    if(event->type != OMF_EVENT_KEY_DOWN) {
         return false;
     }
     help_menu_data *local = menu_get_userdata(c);
-    SDL_Scancode sc = event->key.keysym.scancode;
-    if(sc == SDL_SCANCODE_PAGEUP && local->page > 0) {
+    omf_scancode sc = event->key.scancode;
+    if(sc == OMF_SCANCODE_PAGEUP && local->page > 0) {
         local->page--;
         help_menu_update(local);
         return true;
-    } else if(sc == SDL_SCANCODE_PAGEDOWN && local->page < NUM_PAGES - 1) {
+    } else if(sc == OMF_SCANCODE_PAGEDOWN && local->page < NUM_PAGES - 1) {
         local->page++;
         help_menu_update(local);
         return true;

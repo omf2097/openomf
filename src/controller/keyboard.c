@@ -1,4 +1,5 @@
 #include "controller/keyboard.h"
+#include "input/input.h"
 #include "utils/allocator.h"
 #include "utils/log.h"
 #include <stdlib.h>
@@ -16,7 +17,11 @@ static inline void keyboard_cmd(controller *ctrl, int action, ctrl_event **ev) {
 int keyboard_poll(controller *ctrl, ctrl_event **ev) {
     keyboard *k = ctrl->data;
     ctrl->current = 0;
-    const unsigned char *state = SDL_GetKeyboardState(NULL);
+    const uint8_t *state = input_get_keyboard_state(NULL);
+    if(!state) {
+        keyboard_cmd(ctrl, ACT_STOP, ev);
+        return 0;
+    }
     int action = 0;
     if(state[k->keys->jump_left]) {
         action = ACT_UP | ACT_LEFT;
@@ -62,9 +67,9 @@ int keyboard_poll(controller *ctrl, ctrl_event **ev) {
     return 0;
 }
 
-int keyboard_binds_key(controller *ctrl, SDL_Event *event) {
+int keyboard_binds_key(controller *ctrl, omf_event *event) {
     keyboard *k = ctrl->data;
-    SDL_Scancode sc = event->key.keysym.scancode;
+    omf_scancode sc = event->key.scancode;
     if(sc == k->keys->jump_up || sc == k->keys->jump_right || sc == k->keys->walk_right ||
        sc == k->keys->duck_forward || sc == k->keys->duck || sc == k->keys->duck_back || sc == k->keys->walk_back ||
        sc == k->keys->jump_left || sc == k->keys->kick || sc == k->keys->punch) {
@@ -84,33 +89,36 @@ void keyboard_create(controller *ctrl, keyboard_keys *keys) {
 }
 
 void keyboard_menu_poll(controller *ctrl, ctrl_event **ev) {
-    const unsigned char *state = SDL_GetKeyboardState(NULL);
+    const uint8_t *state = input_get_keyboard_state(NULL);
+    if(!state) {
+        return;
+    }
 
     if(ctrl->queued != ACT_NONE) {
         controller_cmd(ctrl, ctrl->queued, ev);
         ctrl->queued = ACT_NONE;
     }
 
-    if(state[SDL_SCANCODE_RIGHT] || state[SDL_SCANCODE_KP_6]) {
+    if(state[OMF_SCANCODE_RIGHT] || state[OMF_SCANCODE_KP_6]) {
         controller_cmd(ctrl, ACT_RIGHT, ev);
     }
-    if(state[SDL_SCANCODE_LEFT] || state[SDL_SCANCODE_KP_4]) {
+    if(state[OMF_SCANCODE_LEFT] || state[OMF_SCANCODE_KP_4]) {
         controller_cmd(ctrl, ACT_LEFT, ev);
     }
-    if(state[SDL_SCANCODE_UP] || state[SDL_SCANCODE_KP_8]) {
+    if(state[OMF_SCANCODE_UP] || state[OMF_SCANCODE_KP_8]) {
         controller_cmd(ctrl, ACT_UP, ev);
     }
-    if(state[SDL_SCANCODE_DOWN] || state[SDL_SCANCODE_KP_2]) {
+    if(state[OMF_SCANCODE_DOWN] || state[OMF_SCANCODE_KP_2]) {
         controller_cmd(ctrl, ACT_DOWN, ev);
     }
-    if(state[SDL_SCANCODE_RETURN] || state[SDL_SCANCODE_KP_ENTER]) {
+    if(state[OMF_SCANCODE_RETURN] || state[OMF_SCANCODE_KP_ENTER]) {
         controller_cmd(ctrl, ACT_PUNCH, ev);
     }
-    if(state[SDL_SCANCODE_RSHIFT] || state[SDL_SCANCODE_KP_0]) {
+    if(state[OMF_SCANCODE_RSHIFT] || state[OMF_SCANCODE_KP_0]) {
         controller_cmd(ctrl, ACT_KICK, ev);
     }
 
-    if(state[SDL_SCANCODE_ESCAPE]) {
+    if(state[OMF_SCANCODE_ESCAPE]) {
         controller_cmd(ctrl, ACT_ESC, ev);
     }
 }
