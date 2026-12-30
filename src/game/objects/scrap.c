@@ -38,7 +38,8 @@ void scrap_move(object *obj) {
     object_set_vel(obj, vel);
 
     // If object is at rest, just halt animation
-    if(pos.y >= (ARENA_FLOOR - 5) && IS_ZERO(vel.x) && abs(vel.y) <= fixedpt_mul(obj->gravity, 0x11a)) { // 0x11a = 1.1
+    if(pos.y >= (ARENA_FLOOR - 5) && IS_ZERO(vel.x) &&
+       fixedpt_abs(vel.y) <= fixedpt_mul(obj->gravity, 0x11a)) { // 0x11a = 1.1
         object_disable_rewind_tag(obj, 1);
     }
 }

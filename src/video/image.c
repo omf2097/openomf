@@ -1,7 +1,6 @@
-#include <math.h>
-#include <memory.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "utils/allocator.h"
 #include "video/image.h"

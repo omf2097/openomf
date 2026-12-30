@@ -9,6 +9,7 @@
 #include "game/utils/settings.h"
 #include "platform/time.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/list.h"
 #include "utils/log.h"
 #include "utils/miscmath.h"
@@ -83,7 +84,7 @@ float stddev(float average, int data[], int n) {
     for(int i = 0; i < n; i++) {
         variance += (data[i] - average) * (data[i] - average);
     }
-    return sqrtf(variance / n);
+    return fixedpt_tofloat(fixedpt_sqrt((fixedpt)((variance / n) * FIXEDPT_ONE)));
 }
 
 // calculate average round trip time, ignoring outliers outside 2 standard deviations
@@ -104,15 +105,15 @@ int avg_rtt(wtf *data) {
     float sd = stddev(average, data->rttbuf, n);
     // log_debug("sum %f, stddev %f, average %f", sum, sd, average);
     for(int i = 0; i < n; i++) {
-        if(fabsf(data->rttbuf[i] - average) <= sd * 2) {
+        if(fixedpt_tofloat(fixedpt_abs((fixedpt)((data->rttbuf[i] - average) * FIXEDPT_ONE))) <= sd * 2) {
             result += data->rttbuf[i];
             j++;
         }
     }
     if(j != 0) {
-        return truncf(result / j);
+        return (int)(result / j);
     }
-    return truncf(average);
+    return (int)average;
 }
 
 // insert an event into the event trace

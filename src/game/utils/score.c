@@ -4,7 +4,6 @@
 #include "utils/c_string_util.h"
 #include "utils/log.h"
 #include "video/surface.h"
-#include <math.h>
 #include <stdio.h>
 
 #define TEXT_HUD_COLOR 0xE7
@@ -248,7 +247,7 @@ void chr_score_victory(chr_score *score, int health) {
     }
 
     int len = snprintf(tmp, 64, "vitality ");
-    int points = truncf((DESTRUCTION * chr_score_get_difficulty_multiplier(score)) * (health / 100.0f));
+    int points = (int)((DESTRUCTION * chr_score_get_difficulty_multiplier(score)) * (health / 100.0f));
     points *= score->secret_multiplier;
     score_format(points, tmp + len, 64 - len);
     // XXX hardcode the y coordinate for now

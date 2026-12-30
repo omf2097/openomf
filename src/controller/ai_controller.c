@@ -13,7 +13,6 @@
 #include "utils/log.h"
 #include "utils/random.h"
 #include "utils/vec.h"
-#include <math.h>
 
 /* times thrown before we AI learns its lesson */
 #define MAX_TIMES_THROWN 3
@@ -389,7 +388,7 @@ int get_enemy_range(const controller *ctrl) {
     object *o_enemy =
         game_state_find_object(ctrl->gs, game_state_get_player(ctrl->gs, h->player_id == 1 ? 0 : 1)->har_obj_id);
 
-    int range_units = fixedpt_toint(labs(o_enemy->pos.x - o->pos.x)) / 30;
+    int range_units = fixedpt_toint(fixedpt_abs(o_enemy->pos.x - o->pos.x)) / 30;
     switch(range_units) {
         case 0:
         case 1:
@@ -1493,7 +1492,7 @@ void set_selected_move(controller *ctrl, af_move *selected_move) {
     a->move_str_pos = str_size(&selected_move->move_string) - 1;
     object *o_enemy =
         game_state_find_object(ctrl->gs, game_state_get_player(ctrl->gs, h->player_id == 1 ? 0 : 1)->har_obj_id);
-    a->move_stats[a->selected_move->id].last_dist = fixedpt_toint(labs(o->pos.x - o_enemy->pos.x));
+    a->move_stats[a->selected_move->id].last_dist = fixedpt_toint(fixedpt_abs(o->pos.x - o_enemy->pos.x));
     a->blocked = 0;
 }
 
@@ -1619,7 +1618,7 @@ int ai_block_har(controller *ctrl, ctrl_event **ev) {
     har *h_enemy = object_get_userdata(o_enemy);
 
     // XXX TODO get maximum move distance from the animation object
-    if(fixedpt_toint(labs(o_enemy->pos.x - o->pos.x)) < 100 && h_enemy->executing_move && smart_usually(a)) {
+    if(fixedpt_toint(fixedpt_abs(o_enemy->pos.x - o->pos.x)) < 100 && h_enemy->executing_move && smart_usually(a)) {
         if(har_is_crouching(h_enemy)) {
             a->cur_act = DOWNBACK;
             controller_cmd(ctrl, a->cur_act, ev);

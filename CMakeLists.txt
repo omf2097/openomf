@@ -493,7 +493,8 @@ if(WIN32)
 endif()
 
 # On unix platforms, add libm (sometimes needed, it seems)
-if(UNIX)
+# FIXME: Detect -lm instead of USE_ARGTABLE
+if(UNIX AND USE_ARGTABLE)
     SET(CORELIBS ${CORELIBS} m)
 endif()
 

@@ -127,7 +127,7 @@ int game_state_get_assertion_operand(const rec_assertion_operand *op, game_state
         case ATTR_OPPONENT_DISTANCE: {
             object *obj_opp = game_state_find_object(
                 gs, game_player_get_har_obj_id(game_state_get_player(gs, abs(op->value.attr.har_id - 1))));
-            return fixedpt_toint(labs(obj->pos.x - obj_opp->pos.x));
+            return fixedpt_toint(fixedpt_abs(obj->pos.x - obj_opp->pos.x));
         }
         case ATTR_DIRECTION:
             return object_get_direction(obj);
@@ -1051,8 +1051,10 @@ void game_state_dynamic_tick(game_state *gs, bool replay) {
     }
 
     if((gs->screen_shake_horizontal > 0 || gs->screen_shake_vertical > 0) && !replay) {
-        float shake_x = sin(gs->screen_shake_horizontal) * 5 * ((float)gs->screen_shake_horizontal / 15);
-        float shake_y = sin(gs->screen_shake_vertical) * 5 * ((float)gs->screen_shake_vertical / 15);
+        float shake_x = fixedpt_tofloat(fixedpt_sin(fixedpt_fromint(gs->screen_shake_horizontal))) * 5 *
+                        ((float)gs->screen_shake_horizontal / 15);
+        float shake_y = fixedpt_tofloat(fixedpt_sin(fixedpt_fromint(gs->screen_shake_vertical))) * 5 *
+                        ((float)gs->screen_shake_vertical / 15);
         video_move_target((int)shake_x, (int)shake_y);
         for(int i = 0; i < game_state_num_players(gs); i++) {
             game_player *gp = game_state_get_player(gs, i);

@@ -1,4 +1,3 @@
-#include <math.h>
 #include <stdlib.h>
 
 #include "audio/audio.h"
@@ -163,7 +162,8 @@ void melee_free(scene *scene) {
 
 static int ticks_to_blinky(int ticks) {
     float rate = ((float)ticks) / 25.0f;
-    int offset = roundf((cosf(rate) + 1.0f) * 64.0f);
+    int offset =
+        fixedpt_toint(fixedpt_mul(fixedpt_cos((fixedpt)(rate * FIXEDPT_ONE)) + FIXEDPT_ONE, fixedpt_fromint(64)));
     return offset;
 }
 
