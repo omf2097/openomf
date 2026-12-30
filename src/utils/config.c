@@ -1,6 +1,7 @@
 #if defined(USE_CONFUSE)
 
 #include "utils/config.h"
+#include "utils/compat.h"
 #include "utils/log.h"
 #include "utils/vector.h"
 #include <confuse.h>

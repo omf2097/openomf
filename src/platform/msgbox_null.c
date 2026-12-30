@@ -1,4 +1,5 @@
 #include "platform/msgbox.h"
+#include "utils/compat.h"
 #include <stdarg.h>
 #include <stdio.h>
 

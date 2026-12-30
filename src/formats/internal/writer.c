@@ -1,4 +1,3 @@
-#include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -7,6 +6,7 @@
 
 #include "formats/internal/writer.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 
 struct sd_writer {
     FILE *handle;

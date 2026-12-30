@@ -7,7 +7,6 @@
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
 #include "utils/log.h"
-#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 

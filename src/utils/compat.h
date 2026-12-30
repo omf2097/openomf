@@ -11,8 +11,21 @@
 #ifndef COMPAT_H
 #define COMPAT_H
 
-#include <inttypes.h>
+#include <stdio.h>
 #include <string.h>
+
+#ifdef PSN00BSDK
+#include "utils/compat_ps1.h"
+#else
+#include <errno.h>
+#include <inttypes.h>
+#include <time.h>
+#endif
+
+#include <assert.h>
+#ifndef static_assert
+#define static_assert _Static_assert
+#endif
 
 #ifdef OMF_HAVE_UCHAR_H
 #include <uchar.h>

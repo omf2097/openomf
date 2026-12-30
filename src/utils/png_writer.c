@@ -2,6 +2,7 @@
 #include "utils/log.h"
 
 #ifdef PNG_FOUND
+#include "utils/compat.h"
 #include "utils/crash.h"
 #include <assert.h>
 #include <png.h>

@@ -2,6 +2,7 @@
 #include "formats/altpal.h"
 #include "formats/error.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/miscmath.h"
 #include "video/vga_remap.h"
 #include "video/vga_state.h"

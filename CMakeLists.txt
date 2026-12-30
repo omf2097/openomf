@@ -80,6 +80,10 @@ endif()
 
 project(OpenOMF C)
 
+if(CMAKE_TOOLCHAIN_FILE MATCHES "psn00b" OR CMAKE_C_COMPILER MATCHES "mipsel-none-elf")
+    set(PSX ON)
+endif()
+
 # Build capabilities are configured by the caller (e.g. a CI toolchain job).
 # Defaults preserve the existing desktop configuration.
 set(OMF_AUDIO_BACKENDS "sdl" CACHE STRING "Semicolon-separated audio backend plugins")
@@ -242,6 +246,7 @@ if(NOT ENABLE_NETPLAY)
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_listen\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/scenes/mainmenu/menu_connect\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/utils/nat\\.c$")
 else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/game/netplay_stub\\.c$")
 endif()
@@ -254,6 +259,8 @@ else()
 endif()
 
 if(NOT PSX)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/errno_ps1\\.c$")
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/file_ps1\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/time_ps1\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/mutex_null\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/msgbox_null\\.c$")
@@ -263,6 +270,10 @@ else()
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/mutex_sdl\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/msgbox_sdl\\.c$")
     list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/platform/path_sdl\\.c$")
+endif()
+
+if(NOT OMF_USE_SDL_INPUT_BACKEND)
+    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/game_controller_db\\.c$")
 endif()
 
 # Remove all player plugin source code from OPENOMF_SRC
@@ -331,10 +342,6 @@ foreach(PLUGIN ${OMF_VIDEO_RENDERERS})
 endforeach()
 set_source_files_properties("src/video/video.c" PROPERTIES COMPILE_DEFINITIONS "${VIDEO_C_DEFINES}")
 
-if(NOT OMF_USE_SDL_INPUT_BACKEND)
-    list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/controller/game_controller_db\\.c$")
-endif()
-
 # Remove all input backend plugin source code from OPENOMF_SRC
 list(FILTER OPENOMF_SRC EXCLUDE REGEX "^src/input/backends/.*/")
 # Keep the NULL test backend in Debug unless already selected explicitly.
@@ -372,6 +379,7 @@ target_compile_definitions(openomf_core PUBLIC
     "$<$<BOOL:${ENABLE_NETPLAY}>:ENABLE_NETPLAY>"
     "$<$<BOOL:${ENABLE_CONSOLE}>:ENABLE_CONSOLE>"
     "$<$<BOOL:${OMF_USE_SDL2}>:OMF_USE_SDL2>"
+    "$<$<BOOL:${PSX}>:PSX>"
 )
 if(OMF_USE_SDL2)
     omf_target_precompile_headers(openomf_core PUBLIC "<SDL.h>")
@@ -502,7 +510,11 @@ endif()
 include_directories(${COREINCS})
 
 # Build the game binary
-add_executable(openomf src/main.c src/engine.c ${ICON_RESOURCE})
+if(PSX)
+    psn00bsdk_add_executable(openomf STATIC src/main.c src/engine.c)
+else()
+    add_executable(openomf src/main.c src/engine.c ${ICON_RESOURCE})
+endif()
 set_property(TARGET openomf PROPERTY
     VS_DEBUGGER_ENVIRONMENT "OPENOMF_SHADER_DIR=${CMAKE_CURRENT_BINARY_DIR}/shaders
 OPENOMF_RESOURCE_DIR=${CMAKE_CURRENT_BINARY_DIR}/resources")

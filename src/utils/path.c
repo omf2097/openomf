@@ -6,14 +6,17 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <string.h>
-#include <sys/stat.h>
 
-#if defined(_WIN32) || defined(WIN32)
+#if defined(PSX)
+// Platform-specific filesystem functions live in src/platform/path_ps1.c
+#elif defined(_WIN32) || defined(WIN32)
 #include <shlobj.h>
 #include <shlwapi.h>
+#include <sys/stat.h>
 #include <windows.h>
 #else
 #include <dirent.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -81,6 +84,7 @@ static void generate_noise(str *component, size_t size) {
 }
 #endif
 
+#ifndef PSX
 bool path_create_tmpdir(path *path) {
 #if defined(_WIN32) || defined(WIN32)
     char buf[PATH_MAX_LENGTH];
@@ -110,11 +114,13 @@ bool path_create_tmpdir(path *path) {
 #endif
     return true;
 }
+#endif // PSX
 
 const char *path_c(const path *path) {
     return path->buf;
 }
 
+#ifndef PSX
 #if defined(_WIN32) || defined(WIN32)
 #define realpath(N, R) _fullpath((R), (N), PATH_MAX_LENGTH)
 #endif
@@ -128,6 +134,7 @@ bool path_resolve(path *p) {
     free(resolved);
     return true;
 }
+#endif // PSX
 
 void path_clear(path *path) {
     memset(path->buf, 0, PATH_MAX_LENGTH);
@@ -137,6 +144,7 @@ bool path_is_set(const path *path) {
     return path->buf[0] != 0;
 }
 
+#ifndef PSX
 bool path_is_directory(const path *p) {
 #if defined(_WIN32) || defined(WIN32)
     return PathIsDirectoryA(p->buf) == FILE_ATTRIBUTE_DIRECTORY;
@@ -169,6 +177,7 @@ bool path_exists(const path *p) {
     return access(p->buf, F_OK) == 0;
 #endif
 }
+#endif // PSX
 
 static bool find_ext_start_end(const str *tmp, size_t *start, size_t *end) {
     size_t spos, dpos;
@@ -223,7 +232,7 @@ void path_dossify_filename(path *path) {
         if(c == '.') {
             continue;
         }
-        str_set_at(&tmp, i, isalnum(c) ? toupper(c) : '_');
+        str_set_at(&tmp, i, isalpha(c) || isdigit(c) ? toupper(c) : '_');
     }
     path_from_str(path, &tmp);
     ENSURE_ZERO(path->buf);
@@ -280,6 +289,7 @@ void path_filename(const path *path, str *dst) {
     str_free(&tmp);
 }
 
+#ifndef PSX
 bool path_unlink(const path *p) {
 #if defined(_WIN32) || defined(WIN32)
     return DeleteFile(p->buf) != 0;
@@ -303,6 +313,7 @@ bool path_rmdir(const path *p) {
     return rmdir(p->buf) == 0;
 #endif
 }
+#endif // PSX
 
 void _path_append(path *path, const int nargs, ...) {
     str tmp;
@@ -331,6 +342,7 @@ void _path_append(path *path, const int nargs, ...) {
     str_free(&tmp);
 }
 
+#ifndef PSX
 bool path_glob(const path *dir, list *results, const char *pattern) {
     str name;
     path test;
@@ -399,3 +411,4 @@ bool path_read_file(const path *file, char *buffer, size_t size) {
     fclose(handle);
     return success;
 }
+#endif // PSX
