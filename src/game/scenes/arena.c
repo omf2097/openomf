@@ -1,6 +1,3 @@
-#include <SDL.h>
-#include <inttypes.h>
-#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,6 +33,7 @@
 #include "resources/script_cache.h"
 #include "resources/sgmanager.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/log.h"
 #include "utils/miscmath.h"
 #include "utils/random.h"
@@ -619,7 +617,7 @@ void arena_har_hit_wall_hook(int player_id, int wall, scene *scene) {
         return;
     }
 
-    fixedpt abs_velocity_h = fixedpt_xdiv(labs(o_har->vel.x), o_har->horizontal_velocity_modifier);
+    fixedpt abs_velocity_h = fixedpt_xdiv(fixedpt_abs(o_har->vel.x), o_har->horizontal_velocity_modifier);
     if(player_frame_isset(o_har2, TAG_CW)) {
         abs_velocity_h = 0x700; // 0x700 = 7
     }
@@ -690,7 +688,7 @@ void arena_har_hit_wall_hook(int player_id, int wall, scene *scene) {
             // Set hit animation
             object_set_animation(o_har, &af_get_move(h->af_data, ANIM_DAMAGE)->ani);
             object_set_repeat(o_har, 0);
-            scene->gs->screen_shake_horizontal = 3 * fabsf(fixedpt_tofloat(o_har->vel.x));
+            scene->gs->screen_shake_horizontal = 3 * fixedpt_tofloat(fixedpt_abs(o_har->vel.x));
             // from MASTER.DAT
             object_set_custom_string(o_har, "hQ1-hQ7-x-3Q5-x-2L5-x-2M900");
 
@@ -763,7 +761,7 @@ void arena_har_defeat_hook(int loser_player_id, scene *scene) {
     if(player_winner->ctrl->type != CTRL_TYPE_AI && player_loser->ctrl->type == CTRL_TYPE_AI) {
         chr_score_victory(score, har_health_percent(winner_har));
     }
-    if(score->rounds >= ceilf(local->rounds / 2.0f)) {
+    if(score->rounds >= (local->rounds + 1) / 2) {
         winner_har->state = STATE_VICTORY;
         if(winner_har->executing_move == 0 && defeated_at_rest(loser)) {
             har_face_enemy(winner, loser);
@@ -1425,7 +1423,7 @@ void arena_dynamic_tick(scene *scene, int paused) {
                     // Calculate velocity etc.
                     float rv = rand_float() - 0.5f;
                     float velx = rv;
-                    float vely = -12 * sinf(0 / 2 + rv);
+                    float vely = -12 * fixedpt_tofloat(fixedpt_sin((fixedpt)(rv * FIXEDPT_ONE)));
 
                     // Make sure scrap has somekind of velocity
                     // (to prevent floating scrap objects)
@@ -1464,7 +1462,7 @@ void arena_dynamic_tick(scene *scene, int paused) {
                 write_rec_har_assert(gs, i, ATTR_HEALTH, hars[i]->health);
                 write_rec_har_assert(gs, i, ATTR_STAMINA, fixedpt_toint(hars[i]->endurance));
                 write_rec_har_assert(gs, i, ATTR_OPPONENT_DISTANCE,
-                                     fixedpt_toint(labs(obj_har[i]->pos.x - obj_opp->pos.x)));
+                                     fixedpt_toint(fixedpt_abs(obj_har[i]->pos.x - obj_opp->pos.x)));
                 write_rec_har_assert(gs, i, ATTR_DIRECTION, object_get_direction(obj_har[i]));
             }
             write_rec_har_assert(gs, 0, ATTR_RANDOM_SEED, (int16_t)random_get_seed(&gs->rand));
@@ -1520,7 +1518,7 @@ void arena_input_tick(scene *scene) {
     controller_free_chain(menu_ev);
 }
 
-bool arena_event(scene *scene, SDL_Event *e) {
+bool arena_event(scene *scene, omf_event *e) {
     return false;
 }
 
@@ -1991,7 +1989,7 @@ int arena_create(scene *scene) {
         } else {
             // Create round tokens
             for(int j = 0; j < 4; j++) {
-                if(j < ceilf(local->rounds / 2.0f)) {
+                if(j < (local->rounds + 1) / 2) {
                     object *round_token = omf_calloc(1, sizeof(object));
                     int xoff = 112 + 10 * j;
                     if(i == 1) {

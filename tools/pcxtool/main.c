@@ -5,7 +5,6 @@
 #include "utils/path.h"
 #include <SDL.h>
 #include <argtable3.h>
-#include <errno.h>
 #include <inttypes.h>
 #include <stdint.h>
 #include <string.h>

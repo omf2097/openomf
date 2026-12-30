@@ -5,9 +5,11 @@
 #include "game/game_state_type.h"
 #include "game/protos/scene.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/crash.h"
 #include "utils/log.h"
-#include <inttypes.h>
+
+#include <stdlib.h>
 
 typedef struct {
     int player_id;

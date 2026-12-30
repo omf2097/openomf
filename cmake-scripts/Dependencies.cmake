@@ -8,15 +8,17 @@ set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake-scripts)
 
 
 # SDL2, SDL2_mixer
-add_library(openomf::SDL2 INTERFACE IMPORTED)
-add_library(openomf::SDL2main INTERFACE IMPORTED)
-find_package(SDL2 CONFIG REQUIRED)
-target_link_libraries(openomf::SDL2 INTERFACE "$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>")
-target_link_libraries(openomf::SDL2main INTERFACE SDL2::SDL2main openomf::SDL2)
+if(OMF_USE_SDL2)
+    add_library(openomf::SDL2 INTERFACE IMPORTED)
+    add_library(openomf::SDL2main INTERFACE IMPORTED)
+    find_package(SDL2 CONFIG REQUIRED)
+    target_link_libraries(openomf::SDL2 INTERFACE "$<IF:$<TARGET_EXISTS:SDL2::SDL2>,SDL2::SDL2,SDL2::SDL2-static>")
+    target_link_libraries(openomf::SDL2main INTERFACE SDL2::SDL2main openomf::SDL2)
 
-if(MINGW)
-    # MINGW-specific hack: link SDL2 into SDL2main
-    target_link_libraries(SDL2::SDL2main INTERFACE openomf::SDL2)
+    if(MINGW)
+        # MINGW-specific hack: link SDL2 into SDL2main
+        target_link_libraries(SDL2::SDL2main INTERFACE openomf::SDL2)
+    endif()
 endif()
 
 if(OMF_USE_SDL_AUDIO_DRIVER)
@@ -25,15 +27,18 @@ if(OMF_USE_SDL_AUDIO_DRIVER)
     target_link_libraries(openomf::SDL2_mixer INTERFACE "$<IF:$<TARGET_EXISTS:SDL2_mixer::SDL2_mixer>,SDL2_mixer::SDL2_mixer,SDL2_mixer::SDL2_mixer-static>")
 endif()
 
-# xmp
-add_library(openomf::xmp INTERFACE IMPORTED)
-if(VCPKG_TOOLCHAIN)
-    find_package(libxmp CONFIG REQUIRED)
-    target_link_libraries(openomf::xmp INTERFACE "$<IF:$<TARGET_EXISTS:libxmp::xmp_shared>,libxmp::xmp_shared,libxmp::xmp_static>")
-else()
-    find_package(xmp REQUIRED)
-    target_link_libraries(openomf::xmp INTERFACE ${XMP_LIBRARY})
-    target_include_directories(openomf::xmp INTERFACE ${XMP_INCLUDE_DIR})
+if(USE_XMP)
+    # xmp
+    add_library(openomf::xmp INTERFACE IMPORTED)
+    target_compile_definitions(openomf::xmp INTERFACE XMP_FOUND)
+    if(VCPKG_TOOLCHAIN)
+        find_package(libxmp CONFIG REQUIRED)
+        target_link_libraries(openomf::xmp INTERFACE "$<IF:$<TARGET_EXISTS:libxmp::xmp_shared>,libxmp::xmp_shared,libxmp::xmp_static>")
+    else()
+        find_package(xmp REQUIRED)
+        target_link_libraries(openomf::xmp INTERFACE ${XMP_LIBRARY})
+        target_include_directories(openomf::xmp INTERFACE ${XMP_INCLUDE_DIR})
+    endif()
 endif()
 
 if(USE_ARGTABLE)

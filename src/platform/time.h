@@ -1,6 +1,7 @@
 #ifndef OMF_TIME_H
 #define OMF_TIME_H
 
+#include "utils/compat.h"
 #include <stdbool.h>
 #include <stdint.h>
 

@@ -1,6 +1,7 @@
 #include "game/scenes/mainmenu/menu_presskey.h"
 #include "game/gui/gui.h"
 #include "game/utils/settings.h"
+#include "input/input.h"
 #include "utils/allocator.h"
 #include "utils/c_string_util.h"
 #include "utils/log.h"
@@ -14,7 +15,7 @@ typedef struct {
 
 int is_key_bound(int key, char *buf) {
     settings_keyboard *k = &settings_get()->keys;
-    const char *compare = SDL_GetScancodeName(key);
+    const char *compare = input_scancode_name(key);
 
 #define CHECK_KEY(key, name)                                                                                           \
     if(strcmp(key, compare) == 0) {                                                                                    \
@@ -75,21 +76,28 @@ void menu_presskey_tick(component *c) {
 
     // See if a key has been pressed
     int keys = 0;
-    const unsigned char *state = SDL_GetKeyboardState(&keys);
-    if(state[SDL_SCANCODE_ESCAPE]) {
+    const uint8_t *state = input_get_keyboard_state(&keys);
+    if(!state) {
+        return;
+    }
+    if(state[OMF_SCANCODE_ESCAPE]) {
         // escape means escape
         menu_finish(c);
         return;
     }
 
     for(int i = 0; i < keys; i++) {
-        if(i < SDL_SCANCODE_A || (i > SDL_SCANCODE_EXSEL && i < SDL_SCANCODE_KP_00) ||
-           (i > SDL_SCANCODE_KP_HEXADECIMAL && i < SDL_SCANCODE_LCTRL) || i > SDL_SCANCODE_RGUI) {
+        if(i < OMF_SCANCODE_A || (i > OMF_SCANCODE_EXSEL && i < OMF_SCANCODE_KP_00) ||
+           (i > OMF_SCANCODE_KP_HEXADECIMAL && i < OMF_SCANCODE_LCTRL) || i > OMF_SCANCODE_RGUI) {
             continue;
         }
 
         if(state[i]) {
-            if(is_key_bound(i, errbuf) && strcmp(SDL_GetScancodeName(i), *(local->key)) != 0) {
+            const char *sc_name = input_scancode_name(i);
+            if(!sc_name || !sc_name[0]) {
+                continue;
+            }
+            if(is_key_bound(i, errbuf) && strcmp(sc_name, *(local->key)) != 0) {
                 label_set_text(local->text[2], errbuf);
                 // Set texts to red as a warning
                 for(int j = 0; j < 3; j++) {
@@ -99,7 +107,7 @@ void menu_presskey_tick(component *c) {
                 return;
             } else {
                 omf_free(*(local->key));
-                *(local->key) = omf_strdup(SDL_GetScancodeName(i));
+                *(local->key) = omf_strdup(sc_name);
                 menu_finish(c);
                 return;
             }

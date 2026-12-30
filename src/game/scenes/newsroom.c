@@ -15,6 +15,8 @@
 #include "video/surface.h"
 #include "video/video.h"
 
+#include <ctype.h>
+
 typedef struct newsroom_local_t {
     int news_id;
     int screen;

@@ -2,16 +2,16 @@ name: PS1
 
 on:
   workflow_dispatch:
-  pull_request:
+  push:
     branches:
       - master
+  pull_request:
+  repository_dispatch:
+    types: [run_build]
 
 jobs:
   ps1:
     name: PS1
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      contains(github.head_ref, 'ps1')
     runs-on: ubuntu-24.04
     env:
       PSN00BSDK_DIR: ${{ github.workspace }}/sdk/psn00bsdk
@@ -40,7 +40,6 @@ jobs:
           unzip -q -o /tmp/gcc-mips.zip -d "$PSN00BSDK_DIR"
 
       - name: Configure PS1
-        continue-on-error: true
         run: |
           export PATH="$PSN00BSDK_DIR/bin:$PSN00BSDK_DIR/PSn00bSDK-0.24-Linux/bin:$PATH"
           cmake -S . -B build/ps1 -G Ninja \
@@ -56,12 +55,13 @@ jobs:
             -DUSE_MINIUPNPC=OFF \
             -DUSE_NATPMP=OFF \
             -DUSE_OPUSFILE=OFF \
+            -DUSE_XMP=OFF \
             -DUSE_TOOLS=OFF \
             -DUSE_ZIP=OFF \
             -DOMF_AUDIO_BACKENDS=null \
+            -DOMF_INPUT_BACKENDS=null \
             -DOMF_VIDEO_RENDERERS=null \
             -DOMF_STRIP_GNU_BINARIES=OFF
 
       - name: Build PS1
-        continue-on-error: true
         run: cmake --build build/ps1 --parallel "$(nproc)"

@@ -2,7 +2,7 @@
 #define CONSOLE_H
 
 #include "game/game_state_type.h"
-#include <SDL.h>
+#include "input/input_types.h"
 #include <stdbool.h>
 
 // return 0 on success, otherwise return error code
@@ -10,8 +10,8 @@ typedef int (*command_func)(game_state *scene, int argc, char **argv);
 
 bool console_init(void);
 void console_close(void);
-bool console_handle_input(const SDL_Event *event);
-void console_event(game_state *scene, SDL_Event *event);
+bool console_handle_input(const omf_event *event);
+void console_event(game_state *scene, omf_event *event);
 void console_render(void);
 void console_tick(game_state *gs);
 void console_add_cmd(const char *name, command_func func, const char *doc);

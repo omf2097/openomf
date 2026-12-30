@@ -338,7 +338,7 @@ void sd_chr_append_sanitized_filename(str *dst, const char *pilot_name) {
     size_t len = strlen(pilot_name);
     for(size_t i = 0; i < len; ++i) {
         unsigned char c = pilot_name[i];
-        str_append_char(dst, isalnum(c) ? toupper(c) : '_');
+        str_append_char(dst, isalpha(c) || isdigit(c) ? toupper(c) : '_');
     }
     str_append_c(dst, ".CHR");
 }
@@ -407,7 +407,8 @@ void simulate_enemy_competition(sd_chr_file *chr, bool init) {
                 if((b_chance < a_chance || rand_int(10) == 0) && enemy_b->pilot.movement) {
                     log_debug("Lower ranked %s won %s", str_c(&enemy_a->pilot.name), str_c(&enemy_b->pilot.name));
                     int32_t loser_strength = enemy_strength_rating(&enemy_b->pilot);
-                    float purse = (loser_strength * 6 + enemy_b->pilot.winnings) * sqrtf(chr->winnings_multiplier);
+                    float mult = fixedpt_tofloat(fixedpt_sqrt((fixedpt)(chr->winnings_multiplier * FIXEDPT_ONE)));
+                    float purse = (loser_strength * 6 + enemy_b->pilot.winnings) * mult;
                     enemy_a->pilot.money += (purse * 3) / 5;
                     enemy_b->pilot.money -= (loser_strength * 3) / 5;
                     enemy_a->pilot.wins++;

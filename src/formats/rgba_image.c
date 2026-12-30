@@ -7,6 +7,7 @@
 #include "formats/error.h"
 #include "formats/rgba_image.h"
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/png_writer.h"
 
 #define STRIDE 4

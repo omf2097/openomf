@@ -1,4 +1,4 @@
-#include "audio/backends/sdl/sdl_backend.h"
+#include "audio/backends/sdl/sdl_audio_backend.h"
 #include "audio/backends/audio_backend.h"
 #include "audio/music_sources/music_source.h"
 #include "utils/allocator.h"

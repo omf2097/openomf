@@ -9,6 +9,7 @@
 static_assert(PNG_LIBPNG_VER >= 10600, "libpng version should be 1.6.0 or later");
 
 #include "utils/allocator.h"
+#include "utils/compat.h"
 #include "utils/crash.h"
 
 #define SIGNATURE_SIZE 8

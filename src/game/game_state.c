@@ -23,6 +23,8 @@
 #include "game/scenes/vs.h"
 #include "game/utils/serial.h"
 #include "game/utils/settings.h"
+#include "input/input.h"
+#include "platform/time.h"
 #include "resources/languages.h"
 #include "resources/modmanager.h"
 #include "resources/pilots.h"
@@ -35,11 +37,8 @@
 #include "video/enums.h"
 #include "video/vga_state.h"
 #include "video/video.h"
-#include <SDL.h>
 #include <limits.h>
-#include <math.h>
 #include <stdlib.h>
-#include <time.h>
 
 // slowest dynamic tick, in ms
 // 0x3c00 = 60
@@ -128,7 +127,7 @@ int game_state_get_assertion_operand(const rec_assertion_operand *op, game_state
         case ATTR_OPPONENT_DISTANCE: {
             object *obj_opp = game_state_find_object(
                 gs, game_player_get_har_obj_id(game_state_get_player(gs, abs(op->value.attr.har_id - 1))));
-            return fixedpt_toint(labs(obj->pos.x - obj_opp->pos.x));
+            return fixedpt_toint(fixedpt_abs(obj->pos.x - obj_opp->pos.x));
         }
         case ATTR_DIRECTION:
             return object_get_direction(obj);
@@ -569,12 +568,12 @@ void game_state_set_paused(game_state *gs, unsigned int paused) {
     gs->paused = paused;
 }
 
-bool game_state_handle_event(game_state *gs, SDL_Event *event) {
-    if(event->type == SDL_KEYDOWN && is_demoplay(gs) && event->key.keysym.sym == SDLK_ESCAPE) {
+bool game_state_handle_event(game_state *gs, omf_event *event) {
+    if(event->type == OMF_EVENT_KEY_DOWN && is_demoplay(gs) && event->key.scancode == OMF_SCANCODE_ESCAPE) {
         // ESC during demo mode jumps you back to the main menu
         game_state_set_next(gs, SCENE_MENU);
         return true;
-    } else if(event->type == SDL_KEYDOWN && is_demoplay(gs) && event->key.keysym.sym == SDLK_RETURN) {
+    } else if(event->type == OMF_EVENT_KEY_DOWN && is_demoplay(gs) && event->key.scancode == OMF_SCANCODE_RETURN) {
         // ENTER during demo mode skips menus
         if(gs->sc->id < SCENE_ARENA0 || gs->sc->id > SCENE_ARENA4) {
             if(gs->sc->id != SCENE_VS) {
@@ -1052,8 +1051,10 @@ void game_state_dynamic_tick(game_state *gs, bool replay) {
     }
 
     if((gs->screen_shake_horizontal > 0 || gs->screen_shake_vertical > 0) && !replay) {
-        float shake_x = sin(gs->screen_shake_horizontal) * 5 * ((float)gs->screen_shake_horizontal / 15);
-        float shake_y = sin(gs->screen_shake_vertical) * 5 * ((float)gs->screen_shake_vertical / 15);
+        float shake_x = fixedpt_tofloat(fixedpt_sin(fixedpt_fromint(gs->screen_shake_horizontal))) * 5 *
+                        ((float)gs->screen_shake_horizontal / 15);
+        float shake_y = fixedpt_tofloat(fixedpt_sin(fixedpt_fromint(gs->screen_shake_vertical))) * 5 *
+                        ((float)gs->screen_shake_vertical / 15);
         video_move_target((int)shake_x, (int)shake_y);
         for(int i = 0; i < game_state_num_players(gs); i++) {
             game_player *gp = game_state_get_player(gs, i);
@@ -1148,27 +1149,27 @@ void _setup_keyboard(game_state *gs, int player_id, int control_id) {
     // Set up keyboards
     keyboard_keys *keys = omf_calloc(1, sizeof(keyboard_keys));
     if(control_id == 0) {
-        keys->jump_up = SDL_GetScancodeFromName(k->key1_jump_up);
-        keys->jump_right = SDL_GetScancodeFromName(k->key1_jump_right);
-        keys->walk_right = SDL_GetScancodeFromName(k->key1_walk_right);
-        keys->duck_forward = SDL_GetScancodeFromName(k->key1_duck_forward);
-        keys->duck = SDL_GetScancodeFromName(k->key1_duck);
-        keys->duck_back = SDL_GetScancodeFromName(k->key1_duck_back);
-        keys->walk_back = SDL_GetScancodeFromName(k->key1_walk_back);
-        keys->jump_left = SDL_GetScancodeFromName(k->key1_jump_left);
-        keys->punch = SDL_GetScancodeFromName(k->key1_punch);
-        keys->kick = SDL_GetScancodeFromName(k->key1_kick);
+        keys->jump_up = input_scancode_from_name(k->key1_jump_up);
+        keys->jump_right = input_scancode_from_name(k->key1_jump_right);
+        keys->walk_right = input_scancode_from_name(k->key1_walk_right);
+        keys->duck_forward = input_scancode_from_name(k->key1_duck_forward);
+        keys->duck = input_scancode_from_name(k->key1_duck);
+        keys->duck_back = input_scancode_from_name(k->key1_duck_back);
+        keys->walk_back = input_scancode_from_name(k->key1_walk_back);
+        keys->jump_left = input_scancode_from_name(k->key1_jump_left);
+        keys->punch = input_scancode_from_name(k->key1_punch);
+        keys->kick = input_scancode_from_name(k->key1_kick);
     } else {
-        keys->jump_up = SDL_GetScancodeFromName(k->key2_jump_up);
-        keys->jump_right = SDL_GetScancodeFromName(k->key2_jump_right);
-        keys->walk_right = SDL_GetScancodeFromName(k->key2_walk_right);
-        keys->duck_forward = SDL_GetScancodeFromName(k->key2_duck_forward);
-        keys->duck = SDL_GetScancodeFromName(k->key2_duck);
-        keys->duck_back = SDL_GetScancodeFromName(k->key2_duck_back);
-        keys->walk_back = SDL_GetScancodeFromName(k->key2_walk_back);
-        keys->jump_left = SDL_GetScancodeFromName(k->key2_jump_left);
-        keys->punch = SDL_GetScancodeFromName(k->key2_punch);
-        keys->kick = SDL_GetScancodeFromName(k->key2_kick);
+        keys->jump_up = input_scancode_from_name(k->key2_jump_up);
+        keys->jump_right = input_scancode_from_name(k->key2_jump_right);
+        keys->walk_right = input_scancode_from_name(k->key2_walk_right);
+        keys->duck_forward = input_scancode_from_name(k->key2_duck_forward);
+        keys->duck = input_scancode_from_name(k->key2_duck);
+        keys->duck_back = input_scancode_from_name(k->key2_duck_back);
+        keys->walk_back = input_scancode_from_name(k->key2_walk_back);
+        keys->jump_left = input_scancode_from_name(k->key2_jump_left);
+        keys->punch = input_scancode_from_name(k->key2_punch);
+        keys->kick = input_scancode_from_name(k->key2_kick);
     }
 
     keyboard_create(ctrl, keys);
