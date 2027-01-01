@@ -5,7 +5,7 @@
 #define MAX_EVENTS_PER_TICK 11
 
 #include "controller/controller.h"
-#include <enet/enet.h>
+#include "vendored/enet/enet.h"
 
 void net_controller_create(controller *ctrl, ENetHost *host, ENetPeer *peer, ENetPeer *lobby, int id);
 void net_controller_free(controller *ctrl);

@@ -20,14 +20,13 @@
     },
     "libxmp",
     "libepoxy",
-    "enet",
     "libpng",
     "opusfile"
   ],
   "features": {
     "ci-deps": {
       "description": "pull in everything for CI",
-      "dependencies": [ "cunit", "miniupnpc", "libnatpmp", "libconfuse", "libpng", "enet" ]
+      "dependencies": [ "cunit", "miniupnpc", "libnatpmp", "libconfuse", "libpng" ]
     },
     "use-tests": {
       "description": "build cunit for USE_TESTS",
@@ -48,10 +47,6 @@
     "libpng": {
       "description": "build libpng",
       "dependencies": [ "libpng" ]
-    },
-    "enet": {
-      "description": "build enet for network play",
-      "dependencies": [ "enet" ]
     }
   }
 }
